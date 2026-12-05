@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI 멀티미디어 문제은행</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool: calm, exam-day focus
+   IDEA a Korean OMR answer sheet graded by a teacher's red pen
+   PICTURE the question sheet itself: red OMR bubbles, black marks, red O / slash stamps
+   COLOUR white paper on warm grey, OMR red, black marker ink, pale pink grid
+   TYPE Noto Sans KR for print, Nanum Pen Script for the grader's notes
+   LAYOUT sheet left + settings/stats column right on laptop; sheet first then settings on phone */
+:root{color-scheme:light dark;--bg:light-dark(#efeeeb,#111113);--paper:light-dark(#ffffff,#1b1b1f);--ink:light-dark(#17171a,#f1f1f3);--mut:light-dark(#5f5f68,#a5a5ae);--red:light-dark(#d01f48,#ff6283);--pink:light-dark(#fdeaee,#33171f);--rule:light-dark(#f0cdd5,#47262f);--line:light-dark(#d8d8dd,#36363d);--blue:light-dark(#1d5fd6,#7fb0ff)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 'Noto Sans KR','Malgun Gothic',sans-serif;overflow-x:clip;word-break:keep-all}
+button,input,textarea{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:20px max(16px,3vw) 48px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px;margin-bottom:16px}
+h1{font-size:clamp(26px,4vw,36px);line-height:1.1;letter-spacing:-.02em;margin:0;font-weight:900}
+.sub{color:var(--mut);margin:4px 0 0;font-size:15px}
+.score{display:flex;gap:8px;flex-wrap:wrap}
+.score div{background:var(--paper);border:1px solid var(--line);border-radius:10px;padding:6px 14px;text-align:right}
+.score b{display:block;font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
+.score span{font-size:13px;color:var(--mut)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:20px;align-items:start}
+.sheet{background:var(--paper);border-radius:14px;border:1px solid var(--line);position:relative;overflow:hidden;box-shadow:0 1px 0 var(--line)}
+.sheet::before{content:"";position:absolute;left:0;top:0;bottom:0;width:10px;background:repeating-linear-gradient(var(--red) 0 6px,transparent 6px 18px);opacity:.85}
+.sheet-in{padding:22px 26px 24px 36px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px;color:var(--mut)}
+.meta .no{font-weight:900;color:var(--red);font-size:18px;margin-right:4px}
+.tag{border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px}
+.tag.app{border-color:var(--red);color:var(--red)}
+.tag.ai{border-color:var(--blue);color:var(--blue)}
+.qtext{font-size:clamp(17px,2.2vw,20px);font-weight:500;line-height:1.65;margin:14px 0 10px;min-height:2em;padding-right:clamp(56px,10vw,90px)}
+.extra{margin:8px 0 14px}
+.choices{display:grid;gap:8px;margin-top:6px}
+.ch{display:flex;gap:14px;align-items:center;text-align:left;background:none;border:1px solid transparent;border-radius:10px;padding:8px 10px;cursor:pointer;min-height:48px;position:relative}
+.ch:hover{background:var(--pink)}
+.ch:focus-visible,.btn:focus-visible,input:focus-visible,textarea:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.bub{flex:none;width:24px;height:36px;border:2px solid var(--red);border-radius:50%;display:grid;place-items:center;color:var(--red);font-size:13px;font-weight:700}
+.ch.on .bub{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.ch.right::after{content:"";position:absolute;left:-2px;top:50%;width:44px;height:44px;margin-top:-22px;border:3px solid var(--red);border-radius:50%;transform:rotate(-8deg)}
+.ch.wrong .t{text-decoration:line-through;text-decoration-color:var(--red);text-decoration-thickness:2px}
+.ch[disabled]{cursor:default}
+.ch[disabled]:hover{background:none}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+input.ans{flex:1 1 220px;font-size:17px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--paper);min-height:46px}
+textarea{width:100%;min-height:170px;font-size:16px;line-height:1.6;padding:12px;border:1.5px solid var(--line);border-radius:10px;background:repeating-linear-gradient(transparent 0 25px,var(--rule) 25px 26px) var(--paper);background-attachment:local;resize:vertical}
+.btn{border:1.5px solid var(--ink);background:var(--ink);color:var(--paper);border-radius:10px;padding:10px 18px;font-weight:700;cursor:pointer;min-height:46px}
+.btn.ghost{background:none;color:var(--ink);border-color:var(--line)}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blue{background:none;border-color:var(--blue);color:var(--blue)}
+.btn[disabled]{opacity:.45;cursor:default}
+.stamp{position:absolute;right:22px;top:14px;width:92px;height:92px;pointer-events:none;opacity:0;transform:scale(1.6) rotate(-12deg)}
+.stamp.show{opacity:1;transform:scale(1) rotate(-12deg);transition:transform .25s ease-out,opacity .25s}
+.stamp svg{width:100%;height:100%}
+.result{margin-top:18px;border-top:2px dashed var(--rule);padding-top:14px}
+.pen{font-family:'Nanum Pen Script',cursive;color:var(--red);font-size:30px;line-height:1.1;margin:0 0 6px}
+.exp{background:var(--pink);border-radius:10px;padding:12px 14px;font-size:15.5px}
+.exp b{color:var(--red)}
+.model{border-left:3px solid var(--red);padding:6px 12px;margin:10px 0;font-size:15px;white-space:pre-wrap}
+.kw{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.kw span{font-size:13px;border-radius:99px;padding:2px 10px;border:1px solid var(--line)}
+.kw .hit{border-color:var(--red);color:var(--red);font-weight:700}
+.nav{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;margin-top:18px}
+.keys{font-size:13px;color:var(--mut);align-self:center}
+.net{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:14px;align-items:center;background:var(--bg);border-radius:12px;padding:12px}
+.net svg{width:100%;height:auto;display:block}
+.net svg text{font-family:'Noto Sans KR',sans-serif}
+.wl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;font-size:14px}
+.wl div{background:var(--paper);border-radius:8px;padding:6px 8px;line-height:1.5}
+.wl b{display:block;font-size:12.5px;color:var(--mut);font-weight:500}
+.mat{display:inline-grid;border-left:2px solid var(--ink);border-right:2px solid var(--ink);border-radius:6px;padding:2px 6px;vertical-align:middle;margin:0 4px}
+.mat span{padding:1px 8px;text-align:center;font-variant-numeric:tabular-nums}
+.mat .q{color:var(--red);font-weight:900}
+.eq{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:10px 0;font-size:15px}
+.side{display:grid;gap:14px}
+.panel{background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
+.panel h2{font-size:16px;margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1.5px solid var(--ink);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:none;padding:8px 4px;font-size:14px;cursor:pointer;min-height:44px}
+.seg button.on{background:var(--ink);color:var(--paper);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1.5px solid var(--line);background:none;border-radius:99px;padding:5px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chip.on{border-color:var(--red);background:var(--pink);color:var(--red);font-weight:700}
+.small{font-size:13.5px;color:var(--mut);margin:6px 0 0}
+.bars{display:grid;gap:5px;font-size:13.5px}
+.bar{display:grid;grid-template-columns:92px minmax(0,1fr) 64px;gap:8px;align-items:center}
+.bar i{display:block;height:8px;border-radius:4px;background:var(--rule);position:relative;overflow:hidden}
+.bar i u{position:absolute;inset:0 auto 0 0;background:var(--red);border-radius:4px}
+.bar em{font-style:normal;text-align:right;color:var(--mut);white-space:nowrap;font-variant-numeric:tabular-nums}
+.switch{display:flex;gap:10px;align-items:center;cursor:pointer}
+.switch input{width:22px;height:22px;accent-color:var(--red)}
+.empty{padding:30px 0;text-align:center;color:var(--mut)}
+details summary{cursor:pointer;font-weight:700}
+@media(max-width:980px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.sheet-in{padding:18px 16px 20px 26px}.net{grid-template-columns:minmax(0,1fr)}.stamp{width:70px;height:70px;right:10px}.score b{font-size:18px}.keys{display:none}}
+@media(prefers-reduced-motion:reduce){.stamp.show{transition:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div>
+    <h1>AI 멀티미디어 기말 문제은행</h1>
+    <p class="sub">예상문제와 비슷한 문제 90%, 응용 문제 10% 비율로 문제가 끝없이 새로 만들어집니다.</p>
+  </div>
+  <div class="score">
+    <div><b id="sN">0</b><span>푼 문제</span></div>
+    <div><b id="sR">–</b><span>정답률</span></div>
+    <div><b id="sS">0</b><span>연속 정답</span></div>
+  </div>
+</header>
+
+<div class="grid">
+<main>
+  <section class="sheet" aria-live="polite">
+    <div class="stamp" id="stamp"></div>
+    <div class="sheet-in">
+      <div class="meta" id="meta"></div>
+      <div class="qtext" id="qtext">문제를 준비하고 있어요.</div>
+      <div class="extra" id="extra"></div>
+      <div id="area"></div>
+      <div class="result" id="result" hidden></div>
+      <div class="nav">
+        <span class="keys">숫자키 1–4로 선택 · Enter로 제출/다음</span>
+        <div class="row" style="margin:0">
+          <button class="btn ghost" id="skip" type="button">건너뛰기</button>
+          <button class="btn" id="next" type="button" disabled>다음 문제 →</button>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<aside class="side">
+  <div class="panel">
+    <h2>출제 방식</h2>
+    <div class="seg" id="mode">
+      <button type="button" data-m="mix" class="on">실전 90/10</button>
+      <button type="button" data-m="app">응용만</button>
+      <button type="button" data-m="wrong">오답노트 <span id="wN">0</span></button>
+    </div>
+    <p class="small" id="modeNote">예상문제 유사 문제 90%, 응용 문제 10%로 섞어서 냅니다.</p>
+  </div>
+  <div class="panel">
+    <h2>주제</h2>
+    <div class="chips" id="topics"></div>
+    <h2 style="margin-top:12px">유형</h2>
+    <div class="chips" id="kinds"></div>
+  </div>
+  <div class="panel" id="aiPanel">
+    <h2>AI 새 문제</h2>
+    <label class="switch"><input type="checkbox" id="aiOn"> <span>AI가 만든 새 문제 섞기</span></label>
+    <p class="small" id="aiStatus">확인하는 중…</p>
+    <div class="row"><button class="btn blue" id="aiNow" type="button" disabled>지금 5문제 만들기</button></div>
+  </div>
+  <div class="panel">
+    <h2>주제별 정답률</h2>
+    <div class="bars" id="bars"></div>
+    <details style="margin-top:10px"><summary class="small" style="display:inline">기록 초기화</summary>
+      <p class="small">푼 문제 수, 정답률, 오답노트가 모두 지워집니다.</p>
+      <button class="btn ghost" id="reset" type="button">모두 지우기</button>
+    </details>
+  </div>
+</aside>
+</div>
+</div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const br=s=>esc(s).replace(/\n/g,'<br>');
+const rnd=n=>Math.floor(Math.random()*n);
+const pick=a=>a[rnd(a.length)];
+const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+const take=(a,n)=>shuf(a).slice(0,n);
+const norm=s=>String(s??'').toLowerCase().replace(/[\s.,\-_()\[\]·'"“”‘’`~!?:;\/→]/g,'');
+const sig=x=>1/(1+Math.exp(-x));
+const NUMS=['①','②','③','④'];
+
+const TOPICS=['도구','GPT for Excel','사무활용','환각','프롬프트','에이전트','ANI·AGI·ASI','로컬AI','신경망','대학교육'];
+const KINDS=['객관식','단답형','서술형','계산'];
+
+/* ---------- 지식 데이터 ---------- */
+const TOOLS=[
+ {n:'Gamma',a:['gamma','감마'],d:'주제나 개요만 입력하면 디자인된 프레젠테이션(슬라이드)·문서·웹페이지를 자동으로 만들어 준다',k:'생성형 프레젠테이션 제작'},
+ {n:'Napkin',a:['napkin','냅킨','napkinai'],d:'글(텍스트)을 붙여 넣으면 다이어그램·플로차트·인포그래픽 같은 시각 자료로 바꿔 준다',k:'텍스트를 도식으로 시각화'},
+ {n:'Google Flow',a:['flow','googleflow','구글플로우','플로우'],g:'gv',d:'Veo·Imagen·Gemini를 결합해 장면을 만들고 이어 붙여 AI 영상(영화)을 제작하는 구글의 도구다',k:'구글의 AI 영화 제작 도구'},
+ {n:'Veo',a:['veo','비오','veo3'],g:'gv',d:'구글의 텍스트→영상 생성 모델로, 최신 버전은 효과음·대사 같은 소리까지 함께 만든다',k:'구글의 영상 생성 모델'},
+ {n:'Perplexity',a:['perplexity','퍼플렉시티'],d:'실시간으로 웹을 검색해 요약한 답을 주고, 답마다 출처(인용 링크)를 표시한다',k:'검색형 AI(출처 표시)'},
+ {n:'Fliki.ai',a:['fliki','플리키','flikiai'],d:'대본·블로그 글 같은 텍스트를 AI 음성(내레이션)과 영상으로 자동 제작한다',k:'음성·영상 콘텐츠 자동 제작'},
+ {n:'Grok',a:['grok','그록'],d:'xAI가 개발했으며 X(구 트위터)의 실시간 게시물 정보를 활용하고, 프롬프트로 이미지도 만든다',k:'xAI의 X 실시간 정보 AI'},
+ {n:'Skywork.ai',a:['skywork','스카이워크','skyworkai'],d:'목표를 주면 조사부터 문서·슬라이드·스프레드시트·팟캐스트까지 만들어 주는 AI 에이전트 플랫폼이다',k:'AI 에이전트 기반 업무 자동화'},
+ {n:'Perso.ai',a:['perso','페르소','persoai'],d:'영상 속 목소리를 다른 언어로 AI 더빙·번역하고 입 모양까지 맞춰 주는 이스트소프트의 서비스다',k:'AI 더빙(다국어 영상 번역)'},
+ {n:'NotebookLM',a:['notebooklm','노트북lm','노트북엘엠'],d:'사용자가 올린 자료(PDF·문서·웹·유튜브)만을 근거로 요약·질의응답하고 오디오 오버뷰를 만드는 구글 도구다',k:'개인 자료 기반 요약·질의응답'},
+ {n:'GPT for Excel',a:['gptforexcel','gpt포엑셀','gpt엑셀'],d:'엑셀 안에서 자연어 명령으로 수식·함수·표를 만들고 셀 단위로 번역·분류·요약하는 추가 기능이다',k:'엑셀에서 자연어로 수식 생성'}
+];
+const clash=(a,b)=>a.g&&a.g===b.g;
+
+const TERMS=[
+ {topic:'환각',t:'AI 환각 (Hallucination)',a:['환각','hallucination','할루시네이션','ai환각'],d:'생성형 AI가 사실이 아니거나 근거 없는 정보를 사실처럼 그럴듯하게 만들어 내는 현상'},
+ {topic:'환각',t:'RAG (검색 증강 생성)',a:['rag','검색증강생성'],d:'외부 문서를 검색해 찾은 내용을 근거로 답을 생성해 환각을 줄이는 기술'},
+ {topic:'환각',t:'교차 검증',a:['교차검증'],d:'AI의 답을 공식 자료나 다른 출처와 비교해 사실인지 다시 확인하는 것'},
+ {topic:'환각',t:'지식 기준일 (knowledge cutoff)',a:['지식기준일','knowledgecutoff','학습기준일'],d:'모델이 학습한 데이터의 마지막 시점으로, 그 이후의 최신 정보는 알지 못하는 한계'},
+ {topic:'프롬프트',t:'출력 형식 지정',a:['출력형식지정','형식지정','출력형식','format','포맷지정','출력포맷'],d:'"표로 정리해 줘", "5개 bullet point로"처럼 결과물의 형태를 구체적으로 정하는 요령'},
+ {topic:'프롬프트',t:'역할 지정 (Role)',a:['역할지정','역할부여','role','페르소나'],d:'"너는 10년 차 마케팅 전문가야"처럼 AI에게 전문가 역할을 부여하는 요령'},
+ {topic:'프롬프트',t:'맥락 제공 (Context)',a:['맥락제공','맥락','context','배경정보제공'],d:'목적·대상·배경 정보를 알려 주어 상황에 맞는 답을 얻는 요령'},
+ {topic:'프롬프트',t:'Few-shot 프롬프팅',a:['fewshot','퓨샷','예시제공'],d:'원하는 답의 예시를 몇 개 보여 주어 AI가 패턴을 따라 하게 하는 기법'},
+ {topic:'프롬프트',t:'Zero-shot 프롬프팅',a:['zeroshot','제로샷'],d:'예시 없이 바로 지시만 하는 방식'},
+ {topic:'프롬프트',t:'Chain-of-Thought (단계적 사고)',a:['chainofthought','cot','사고의사슬','단계적사고'],d:'"단계별로 생각해서 풀이 과정을 보여 줘"처럼 추론을 차례대로 거치게 하는 기법'},
+ {topic:'프롬프트',t:'프롬프트 엔지니어링',a:['프롬프트엔지니어링','promptengineering'],d:'AI에게 주는 명령·질문을 잘 설계해 원하는 결과를 얻는 기술'},
+ {topic:'에이전트',t:'에이전트 AI (AI Agent)',a:['에이전트','에이전트ai','ai에이전트','aiagent','agentai'],d:'목표만 제시하면 스스로 계획을 세우고 도구를 사용해 여러 단계의 작업을 자율적으로 수행하는 AI'},
+ {topic:'에이전트',t:'도구 사용 (Tool use)',a:['도구사용','tooluse'],d:'에이전트가 웹 검색·API·코드 실행·파일 작성 같은 외부 기능을 직접 호출하는 능력'},
+ {topic:'에이전트',t:'메모리 (기억)',a:['메모리','기억'],d:'에이전트가 이전 단계의 결과와 대화 내용을 저장해 다음 행동에 반영하는 요소'},
+ {topic:'ANI·AGI·ASI',t:'ANI (약한 인공지능)',a:['ani','약한인공지능','좁은인공지능'],d:'바둑·얼굴 인식처럼 특정 분야의 정해진 일만 잘하는 AI로, 현재 실용화된 AI 대부분이 여기에 속한다'},
+ {topic:'ANI·AGI·ASI',t:'AGI (범용 인공지능)',a:['agi','범용인공지능','강한인공지능'],d:'인간 수준의 지능으로 여러 분야의 문제를 스스로 학습·추론·해결하는 AI'},
+ {topic:'ANI·AGI·ASI',t:'ASI (초인공지능)',a:['asi','초인공지능'],d:'모든 분야에서 인간의 지능을 뛰어넘는 AI'},
+ {topic:'ANI·AGI·ASI',t:'특이점 (Singularity)',a:['특이점','singularity','기술적특이점'],d:'AI가 인간의 지능을 넘어서는 시점'},
+ {topic:'로컬AI',t:'로컬 AI (Local AI)',a:['로컬ai','localai','로컬'],d:'클라우드 서버가 아니라 내 PC에 AI 모델을 직접 설치해서 실행하는 것'},
+ {topic:'로컬AI',t:'파인튜닝 (Fine-tuning)',a:['파인튜닝','finetuning','미세조정'],d:'이미 학습된 모델을 특정 분야 데이터로 추가 학습시켜 맞게 조정하는 작업으로, GPU 연산 성능에 크게 의존한다'},
+ {topic:'로컬AI',t:'사전학습 (Pre-training)',a:['사전학습','pretraining','프리트레이닝'],d:'방대한 데이터로 모델을 처음부터 학습시키는 단계'},
+ {topic:'로컬AI',t:'양자화 (Quantization)',a:['양자화','quantization'],d:'모델 숫자의 정밀도를 낮춰 가볍게 만들어 로컬 실행에 유리하게 하는 기법'},
+ {topic:'로컬AI',t:'LoRA',a:['lora','로라'],d:'모델 전체가 아니라 일부만 학습해 GPU 부담을 줄인 파인튜닝 기법'},
+ {topic:'로컬AI',t:'GPU (그래픽 처리 장치)',a:['gpu','그래픽카드','그래픽처리장치'],d:'수천 개의 코어로 행렬 연산을 동시에(병렬로) 처리해 AI 학습을 빠르게 하는 장치'},
+ {topic:'신경망',t:'시그모이드 함수',a:['시그모이드','sigmoid','시그모이드함수'],d:'y = 1/(1+e^−x)로, 가중합을 0과 1 사이 값으로 바꾸는 활성화 함수'},
+ {topic:'신경망',t:'가중치 (Weight)',a:['가중치','weight'],d:'신경망에서 노드와 노드 사이 연결의 세기를 나타내는 값'},
+ {topic:'신경망',t:'은닉층 (Hidden layer)',a:['은닉층','은닉계층','hiddenlayer'],d:'입력층과 출력층 사이에서 계산을 수행하는 층'},
+ {topic:'신경망',t:'순전파 (Forward propagation)',a:['순전파','forwardpropagation'],d:'입력에서 출력 방향으로 "행렬 곱 → 활성화 함수"를 반복해 계산하는 과정'},
+ {topic:'신경망',t:'활성화 함수',a:['활성화함수','activationfunction'],d:'노드의 가중합을 다음 노드로 전달할 신호로 바꾸는 함수 (예: 시그모이드, ReLU)'}
+];
+
+const NOTS=[
+ {topic:'환각',q:'AI 환각의 원인으로 보기 어려운 것은?',t:['다음에 올 단어를 확률적으로 예측해 문장을 만드는 방식','학습 데이터의 오류·편향·부족','학습 이후 최신 정보의 부재','모델 내부에 사실을 검증하는 장치가 없음','모호하거나 잘못된 전제를 담은 질문'],f:['신뢰할 수 있는 문서를 검색해 근거로 답하도록 설계한 것(RAG)','"모르면 모른다고 답해"라고 요청한 것','답의 출처를 사용자가 교차 검증한 것'],why:'RAG·출처 요청·교차 검증은 환각을 줄이는 방법이다.'},
+ {topic:'환각',q:'AI 환각을 줄이는 방법으로 알맞지 않은 것은?',t:['공식 자료나 다른 출처로 교차 검증한다','근거 문서를 바탕으로 답하는 RAG 기반 도구를 쓴다','프롬프트에 출처를 함께 제시하라고 요청한다','중요한 결정은 사람이 최종 검토한다','질문을 구체적으로 쓴다'],f:['질문을 최대한 짧고 모호하게 한다','AI의 답을 검증 없이 그대로 보고서에 옮긴다'],why:'모호한 질문과 무검증 사용은 오히려 환각 피해를 키운다.'},
+ {topic:'환각',q:'다음 중 AI 환각의 사례가 아닌 것은?',t:['존재하지 않는 논문을 출처로 제시했다','실제 인물의 출생 연도를 틀리게 말했다','일어나지 않은 사건을 사실처럼 설명했다','없는 판례 번호를 그럴듯하게 만들어 냈다'],f:['"확실한 정보가 없어 답하기 어렵다"고 답했다','공식 통계를 출처 링크와 함께 정확히 제시했다'],why:'모른다고 답하는 것은 환각을 피한 바람직한 응답이다.'},
+ {topic:'사무활용',q:'AI를 사무업무에 활용했을 때 기대할 수 있는 효과가 아닌 것은?',t:['반복 업무 자동화','자료 요약 및 보고서 생산성 향상','데이터 기반 의사결정 지원','회의록 자동 요약','대량 데이터 분류 시간 단축','보고서 초안 작성 시간 단축'],f:['사무실 출근 시간을 법적으로 단축시킨다','AI가 내린 결론의 법적 책임이 AI 회사로 자동 이전된다','모든 직원의 급여가 자동으로 인상된다'],why:'근무 시간·급여·법적 책임은 AI 도입의 직접 효과가 아니다. 결과에 대한 책임은 사용자에게 있다.'},
+ {topic:'프롬프트',q:'좋은 프롬프트 작성 요령으로 옳지 않은 것은?',t:['무엇을 할지 구체적으로 지시한다','목적·대상 같은 맥락을 제공한다','원하는 출력 형식을 지정한다','필요하면 예시를 보여 준다','결과를 보고 프롬프트를 고쳐 다시 요청한다','AI에게 전문가 역할을 부여한다'],f:['AI가 알아서 판단하도록 최대한 짧고 모호하게 쓴다','한 번에 원하는 답이 안 나오면 다시 묻지 않는다'],why:'좋은 프롬프트는 구체적이고, 반복해서 개선한다.'},
+ {topic:'에이전트',q:'에이전트 AI의 특징이 아닌 것은?',t:['목표를 작은 작업으로 나누어 계획한다','웹 검색·API 등 외부 도구를 사용한다','결과를 확인하고 잘못되면 스스로 수정한다','이전 단계 결과를 기억해 다음 행동에 반영한다','사람이 매 단계 지시하지 않아도 자율적으로 실행한다'],f:['사용자가 매 단계마다 일일이 명령해야만 움직인다','질문 하나에 텍스트 답변 하나만 내놓고 끝난다'],why:'일일이 명령을 기다리거나 답만 하는 것은 일반 챗봇의 모습이다.'},
+ {topic:'로컬AI',q:'로컬 AI의 장점으로 보기 어려운 것은?',t:['데이터가 외부 서버로 나가지 않아 개인정보 보호에 유리하다','인터넷 연결 없이도 사용할 수 있다','API 사용료를 줄일 수 있다','원하는 대로 커스터마이징할 수 있다'],f:['고성능 GPU 없이도 대형 모델을 빠르게 학습시킬 수 있다','항상 대형 클라우드 AI보다 성능이 뛰어나다'],why:'로컬 AI는 오히려 고성능 GPU가 필요하고, 성능은 대형 클라우드 AI보다 낮을 수 있다.'},
+ {topic:'GPT for Excel',q:'GPT for Excel의 활용 예로 거리가 먼 것은?',t:['고객 리뷰를 긍정/부정으로 분류','상품 설명을 영어로 일괄 번역','"80점 이상 인원 수" 수식을 자연어로 요청','주소에서 시·도만 추출','긴 의견을 한 줄로 요약'],f:['엑셀 표를 실사 3D 영상으로 렌더링','영상 속 목소리를 외국어로 더빙'],why:'GPT for Excel은 셀의 텍스트·수식을 다루는 도구다. 영상 제작·더빙은 다른 도구의 일이다.'},
+ {topic:'GPT for Excel',q:'GPT for Excel을 쓸 때 주의할 점으로 옳지 않은 것은?',t:['AI가 만든 수식과 결과를 검증해야 한다','개인정보·회사 기밀 입력에 주의해야 한다','사용량에 따라 비용이 생길 수 있다','같은 요청에도 결과가 조금씩 달라질 수 있다'],f:['AI가 만든 결과는 항상 정확하므로 확인할 필요가 없다'],why:'AI 결과에도 환각이 있을 수 있어 반드시 검증해야 한다.'},
+ {topic:'신경망',q:'시그모이드 함수 y = 1/(1+e^−x)에 대한 설명으로 옳지 않은 것은?',t:['출력값은 항상 0과 1 사이이다','x = 0일 때 y = 0.5이다','x가 커질수록 y는 1에 가까워진다','S자 모양의 곡선이다','x가 음수로 갈수록 y는 0에 가까워진다'],f:['x가 음수이면 y도 음수가 된다','x가 커질수록 y도 끝없이 커진다','x = 0일 때 y = 0이다'],why:'시그모이드 출력은 언제나 0과 1 사이의 양수이며, x = 0이면 0.5다.'},
+ {topic:'ANI·AGI·ASI',q:'ANI·AGI·ASI에 대한 설명으로 옳지 않은 것은?',t:['현재 실용화된 AI 대부분은 ANI이다','AGI는 인간 수준의 범용 지능이다','ASI는 인간 지능을 뛰어넘는 AI이다','발전 순서는 ANI → AGI → ASI이다','알파고는 ANI의 예이다'],f:['ASI는 이미 널리 상용화되어 있다','AGI는 바둑처럼 한 분야만 잘하는 AI이다'],why:'ASI는 아직 가설 단계이며, 한 분야만 잘하는 것은 ANI다.'},
+ {topic:'도구',q:'Perplexity와 NotebookLM에 대한 설명으로 옳지 않은 것은?',t:['Perplexity는 웹 전체를 검색해 답한다','NotebookLM은 사용자가 올린 자료를 근거로 답한다','두 도구 모두 답의 근거(출처)를 보여 준다','NotebookLM은 오디오 오버뷰를 만들 수 있다'],f:['NotebookLM은 인터넷 전체를 실시간으로 검색해 답한다','Perplexity는 출처를 전혀 표시하지 않는다'],why:'Perplexity = 웹 검색+출처, NotebookLM = 내가 올린 소스 안에서만 답한다.'}
+];
+
+const PF=[
+ ['"너는 15년 차 변호사야."','역할 지정'],['"너는 초등학교 과학 선생님이야."','역할 지정'],
+ ['"이 자료는 고등학생 대상 진로 특강에서 쓸 거야."','맥락 제공'],['"청중은 AI를 처음 접하는 60대 어르신들이야."','맥락 제공'],
+ ['"결과를 3열짜리 표로 정리해 줘."','출력 형식 지정'],['"5개의 bullet point로, 각 30자 이내로 써 줘."','출력 형식 지정'],['"JSON 형식으로 출력해 줘."','출력 형식 지정'],
+ ['"예: 사과→과일, 당근→채소, 고등어→?"','예시 제공(Few-shot)'],['"이런 식으로 써 줘 — 예1: … 예2: …"','예시 제공(Few-shot)'],
+ ['"단계별로 생각해서 풀이 과정을 보여 줘."','단계적 사고(CoT)'],
+ ['"전문 용어는 쓰지 말고, 존댓말로만 써 줘."','제약 조건'],['"광고 문구에 최상급 표현은 넣지 마."','제약 조건'],
+ ['"AI 환각의 원인 3가지를 설명해 줘."','명확한 지시'],['"이 보고서의 핵심 결론을 요약해 줘."','명확한 지시']
+];
+const PELEM=['역할 지정','맥락 제공','명확한 지시','출력 형식 지정','예시 제공(Few-shot)','제약 조건','단계적 사고(CoT)'];
+
+const CLS=[['알파고(바둑)','ANI'],['스마트폰 얼굴 인식 잠금 해제','ANI'],['동영상 추천 알고리즘','ANI'],['스팸 메일 필터','ANI'],['자동 번역기','ANI'],['음성 비서의 날씨 안내','ANI'],['처음 보는 분야의 문제도 사람처럼 스스로 배워 해결하는 AI','AGI'],['의사·변호사·과학자의 일을 모두 사람 수준으로 해내는 AI','AGI'],['모든 분야에서 인류 최고의 전문가보다 뛰어난 AI','ASI'],['스스로 더 뛰어난 AI를 설계하며 인간 지능을 넘어선 AI','ASI']];
+
+const XL=[['B열에서 80점 이상인 셀의 개수','=COUNTIF(B:B,">=80")'],['C열 매출의 합계','=SUM(C:C)'],['D열 점수의 평균','=AVERAGE(D:D)'],['A2가 60 이상이면 "합격", 아니면 "불합격"','=IF(A2>=60,"합격","불합격")'],['B열의 최댓값','=MAX(B:B)'],['부서(A열)가 "영업"인 행의 C열 합계','=SUMIF(A:A,"영업",C:C)'],['B열에서 비어 있지 않은 셀의 개수','=COUNTA(B:B)']];
+
+const SCEN=[
+ ['경쟁 제품의 최신 동향을 출처 링크와 함께 빠르게 조사해야 한다','Perplexity'],
+ ['회사 내부 보고서 PDF 여러 개를 올려 그 안의 내용만으로 요약하고 질문하고 싶다','NotebookLM'],
+ ['제품 특징을 설명한 긴 글을 도식 한 장으로 바꾸고 싶다','Napkin'],
+ ['내일 경영진 보고용 발표 슬라이드를 주제만 주고 빠르게 만들고 싶다','Gamma'],
+ ['블로그에 쓴 글을 내레이션이 들어간 짧은 영상으로 바꾸고 싶다','Fliki.ai'],
+ ['완성된 한국어 홍보 영상을 영어·일본어로 더빙해 해외에 배포하고 싶다','Perso.ai'],
+ ['고객 리뷰 2,000개가 담긴 엑셀 시트에서 리뷰마다 긍정/부정을 분류하고 싶다','GPT for Excel'],
+ ['텍스트 묘사만으로 소리까지 들어간 짧은 영상 장면을 생성하는 구글 모델을 쓰고 싶다','Veo'],
+ ['여러 장면을 만들고 이어 붙여 AI 단편 영화를 구글 도구로 제작하고 싶다','Google Flow'],
+ ['지금 X(트위터)에서 화제가 되는 이슈를 실시간으로 물어보고 싶다','Grok'],
+ ['"시장 조사부터 보고서·슬라이드·스프레드시트까지 알아서 만들어 줘"라고 목표만 주고 맡기고 싶다','Skywork.ai'],
+ ['시험 범위 강의 노트를 올려 두고, 두 사람이 대화하는 팟캐스트식 요약을 듣고 싶다','NotebookLM'],
+ ['논문 주제와 관련된 최신 연구를 인터넷에서 찾아 출처까지 받고 싶다','Perplexity'],
+ ['동아리 홍보 발표 자료를 디자인 걱정 없이 자동으로 만들고 싶다','Gamma'],
+ ['교수님 강의 영상을 유학생을 위해 다른 언어 음성으로 바꾸고 입 모양도 맞추고 싶다','Perso.ai'],
+ ['월별 매출 시트에서 부서별 합계 수식을 함수 문법을 몰라도 말로 요청해 만들고 싶다','GPT for Excel'],
+ ['회의 내용을 정리한 글을 흐름도(플로차트)로 시각화하고 싶다','Napkin'],
+ ['쇼츠용 대본만 넣으면 AI 목소리와 영상이 붙은 콘텐츠를 만들고 싶다','Fliki.ai']
+];
+
+const APMC=[
+ {topic:'환각',q:'[상황] 학생이 AI로 쓴 리포트의 참고문헌 중 2개가 실제로 존재하지 않는 논문이었다.\n이 현상을 가리키는 말은?',c:'AI 환각 (Hallucination)',w:['파인튜닝','양자화','Few-shot 프롬프팅','특이점'],e:'AI가 사실이 아닌 정보를 그럴듯하게 만들어 낸 환각 사례다. 학술 검색으로 논문이 실제로 있는지 확인해야 한다.'},
+ {topic:'로컬AI',q:'[상황] 병원이 환자 진료 기록으로 상담 AI를 만들려 한다. 정보 유출을 막으면서 의료 분야에 맞추려면 가장 알맞은 조합은?',c:'로컬 AI + 파인튜닝',w:['무료 클라우드 챗봇에 진료 기록을 그대로 입력','Gamma + Napkin','프롬프트 없이 ASI에 맡기기'],e:'민감 정보는 내부(로컬)에서 처리하고, 일반 모델을 의료 데이터로 추가 학습(파인튜닝)한다. 이때 고성능 GPU가 필요하다.'},
+ {topic:'에이전트',q:'[상황] "다음 주 부산 출장 준비해 줘"라는 한 마디에 일정 확인 → 교통 검색 → 숙소 비교 → 일정표 작성까지 스스로 해낸 AI는?',c:'에이전트 AI',w:['일반 챗봇(질의응답형)','양자화 모델','시그모이드 함수'],e:'목표를 받아 계획을 세우고 도구를 써서 여러 단계를 자율적으로 끝낸 것은 에이전트 AI의 특징이다.'},
+ {topic:'프롬프트',q:'[상황] "AI에 대해 써 줘"를 "너는 IT 강사야. 신입생에게 장점·위험을 3개씩 표로 정리해 줘"로 바꿨더니 답이 좋아졌다.\n이때 추가된 요령이 아닌 것은?',c:'예시 제공(Few-shot)',w:['역할 지정','맥락 제공','출력 형식 지정'],e:'"IT 강사"=역할, "신입생에게"=맥락, "3개씩 표로"=출력 형식. 예시는 주지 않았다.'},
+ {topic:'GPT for Excel',q:'[상황] GPT for Excel로 만든 매출 요약표의 숫자가 원본과 달랐다. 가장 알맞은 대처는?',c:'원본 데이터와 교차 검증하고 수식을 직접 확인한다',w:['AI가 만든 값이므로 그대로 보고한다','프롬프트를 더 짧고 모호하게 바꾼다','엑셀 파일을 삭제하고 손으로 다시 쓴다'],e:'AI 결과에도 오류(환각)가 있을 수 있어 원본과 대조·검증하는 것이 기본이다.'},
+ {topic:'로컬AI',q:'[상황] 내 PC에서 언어 모델을 파인튜닝하는데 학습이 매우 느리다. 가장 먼저 확인할 하드웨어는?',c:'GPU(그래픽카드)와 VRAM',w:['모니터 해상도','키보드 종류','스피커 출력'],e:'파인튜닝은 대량의 행렬 연산이라 GPU 성능과 메모리(VRAM)에 크게 의존한다.'},
+ {topic:'ANI·AGI·ASI',q:'[상황] 한 AI가 바둑에서는 세계 최고지만, 장보기 목록을 짜 달라는 요청은 전혀 처리하지 못한다. 이 AI의 단계는?',c:'ANI',w:['AGI','ASI','특이점'],e:'특정 분야만 잘하고 다른 분야로 능력이 넘어가지 않으면 ANI(약한 인공지능)다.'}
+];
+
+const ESS=[
+ {topic:'환각',q:'AI hallucination(환각) 현상이 발생하는 이유를 설명하시오.',m:'AI 환각이란 생성형 AI가 사실이 아니거나 근거 없는 정보를 사실처럼 그럴듯하게 만들어 내는 현상이다. 첫째, 대형 언어 모델은 사실을 확인하지 않고 학습한 패턴을 바탕으로 다음에 올 확률이 높은 단어를 예측해 문장을 만들기 때문에 정확성보다 그럴듯함을 우선한다. 둘째, 학습 데이터에 오류나 편향이 있거나 특정 분야 데이터가 부족하면 잘못된 내용을 학습한다. 셋째, 학습 이후의 최신 정보를 알지 못한다. 넷째, 모델 내부에 사실을 검증하는 장치가 없고, 질문이 모호할수록 내용을 지어내기 쉽다. 따라서 AI의 답은 출처 확인과 교차 검증을 거쳐 써야 한다.',k:[['확률','예측','다음 단어'],['학습 데이터','데이터'],['오류','편향','부족'],['최신','시점','기준일'],['검증']]},
+ {topic:'환각',q:'AI 환각을 줄이거나 대응하는 방법을 3가지 쓰시오.',m:'① 공식 자료나 다른 출처로 교차 검증한다.\n② RAG처럼 근거 문서를 바탕으로 답하는 도구(Perplexity, NotebookLM)를 활용한다.\n③ 프롬프트를 구체적으로 쓰고 "출처를 제시해", "모르면 모른다고 답해"라고 요청한다.\n(+ 중요한 결정은 사람이 최종 검토한다.)',k:[['교차','검증','확인'],['rag','근거','notebooklm','perplexity'],['프롬프트','구체','출처','모른다'],['사람','검토']]},
+ {topic:'에이전트',q:'AI 에이전트(Agent AI)의 핵심 특징 2가지를 서술하시오.',m:'AI 에이전트는 목표를 주면 스스로 계획하고 실행하는 AI이다. 첫째, 자율성과 계획 수립 능력이다. 사람이 단계마다 명령하지 않아도 목표를 작은 작업으로 나누고 순서를 정해 스스로 실행한다. 둘째, 외부 도구를 활용해 실제 작업을 수행한다. 웹 검색, API 호출, 코드 실행, 문서 작성 등을 직접 하고, 결과를 확인해 잘못되면 수정하며 여러 단계의 작업을 끝까지 완료한다. 이 점에서 질문에 답만 하는 챗봇과 구별된다.',k:[['자율','스스로'],['계획','나누'],['도구','검색','api'],['기억','수정','피드백','확인']]},
+ {topic:'에이전트',q:'일반 챗봇과 에이전트 AI의 차이를 예를 들어 설명하시오.',m:'일반 챗봇은 질문 하나에 답 하나를 주는 수동적·대화형 AI로, 결과가 텍스트 답변에 그친다. 에이전트 AI는 목표를 주면 스스로 계획하고 도구를 사용해 실제 작업을 끝까지 수행한다. 예를 들어 챗봇에게 "부산 맛집 알려 줘"라고 하면 목록만 알려 주지만, 에이전트에게 "부산 출장 준비해 줘"라고 하면 일정 확인, 교통·숙소 검색과 비교, 일정표 작성까지 스스로 진행한다.',k:[['질문','답변','수동'],['목표','계획'],['도구','실행','작업'],['예를','예:','출장','예약']]},
+ {topic:'프롬프트',q:'좋은 프롬프트를 작성하기 위한 3가지 핵심 요소를 적으시오.',m:'① 명확하고 구체적인 지시: 무엇을 해야 하는지 모호하지 않게 요청한다. (예: "AI 환각의 원인 3가지를 설명해 줘")\n② 맥락 제공: 목적·대상·배경 정보를 알려 준다. 필요하면 역할을 부여한다. (예: "대학 신입생 대상 발표야", "너는 마케팅 전문가야")\n③ 출력 형식 지정: 표·목록·글자 수·문체 등 결과물의 형태를 정한다. (예: "5개 bullet point로, 300자 이내")',k:[['지시','구체'],['맥락','배경','대상'],['형식','표','bullet'],['역할','예시']]},
+ {topic:'프롬프트',q:'다음 프롬프트를 좋은 프롬프트의 요소를 활용해 고쳐 쓰시오.\n"환경 문제 발표 자료 만들어 줘"',m:'"너는 환경 교육 전문가야(역할). 대학 교양 수업에서 10분 동안 발표할 자료가 필요하고, 청중은 환경 문제를 잘 모르는 1학년이야(맥락). 플라스틱 쓰레기 문제의 원인, 현황, 대학생이 실천할 해결책을 정리해 줘(지시). 슬라이드 8장으로, 각 장에 제목 1개와 핵심 bullet 3개, 마지막 장에 참고 출처를 넣어 줘(형식)."',k:[['너는','역할','전문가'],['청중','대상','수업','학년'],['원인','해결','정리'],['장','bullet','표','형식']]},
+ {topic:'ANI·AGI·ASI',q:'ANI와 AGI의 차이를 설명하고, ASI가 등장할 경우 예상되는 우려를 1가지 쓰시오.',m:'ANI는 특정 분야의 정해진 일만 수행하고 다른 분야로 능력이 넘어가지 않는 반면, AGI는 인간처럼 여러 분야를 스스로 학습·추론해 처음 보는 문제도 해결하는 범용 지능이다. ASI가 등장하면 인간이 AI를 통제하지 못하는 통제 문제가 생길 수 있다. (대규모 일자리 대체, 악용 위험도 가능)',k:[['특정','한 분야','좁은'],['인간 수준','범용','여러 분야'],['통제','일자리','윤리','악용']]},
+ {topic:'로컬AI',q:'AI 모델의 학습(파인튜닝)에 CPU보다 GPU가 유리한 이유를 쓰시오.',m:'AI 학습은 수많은 숫자를 곱하고 더하는 행렬 연산의 반복이다. GPU는 수천 개의 코어로 이런 단순 계산을 동시에 병렬 처리할 수 있어 CPU보다 훨씬 빠르다. 또 GPU 메모리(VRAM)가 커야 큰 모델을 올려 학습할 수 있다.',k:[['행렬','연산'],['병렬','동시'],['코어'],['vram','메모리']]},
+ {topic:'로컬AI',q:'파인튜닝이 무엇인지 설명하고, RAG와의 차이를 쓰시오.',m:'파인튜닝은 이미 학습된 모델을 특정 분야 데이터로 추가 학습시켜 모델의 가중치 자체를 그 분야에 맞게 조정하는 것이다. 반면 RAG는 모델은 그대로 두고, 질문할 때마다 외부 문서를 검색해 그 내용을 근거로 답하게 하는 방식이다. 파인튜닝은 GPU와 학습 데이터가 필요하지만 분야 특화 성능이 높고, RAG는 최신 정보를 반영하기 쉽고 환각을 줄인다.',k:[['추가 학습','추가로 학습'],['가중치'],['검색','외부 문서'],['gpu'],['최신']]},
+ {topic:'로컬AI',q:'로컬 AI의 장점 2가지와 단점 1가지를 쓰시오.',m:'장점: ① 데이터가 외부 서버로 나가지 않아 개인정보·보안에 유리하다. ② 인터넷 없이 쓸 수 있고 사용료가 들지 않는다.\n단점: 고성능 GPU와 메모리가 필요하고, 대형 클라우드 AI보다 성능이 낮을 수 있다.',k:[['개인정보','보안','유출'],['오프라인','인터넷'],['비용','무료','사용료'],['gpu','하드웨어','그래픽']]},
+ {topic:'GPT for Excel',q:'GPT for Excel을 업무에 사용할 때 주의할 점을 2가지 쓰시오.',m:'① AI가 만든 수식·결과에 오류(환각)가 있을 수 있으므로 원본과 대조해 검증해야 한다.\n② 개인정보나 회사 기밀 데이터를 입력하면 외부 서버로 전송될 수 있어 보안에 주의해야 한다.\n(그 밖에: 사용량에 따른 비용, 같은 요청에도 결과가 달라질 수 있음)',k:[['검증','오류','환각'],['개인정보','기밀','보안'],['비용','사용량']]},
+ {topic:'대학교육',q:'인공지능(AI)의 발전에 따라 대학 교육이 나아가야 할 방향과 미래 사회에서 대학생들이 갖추어야 할 역량 및 자세에 대해 서술하시오.',m:'생성형 AI의 발전으로 지식을 찾고 정리하는 일은 AI가 빠르게 대신하게 되었으므로 대학 교육은 암기 중심에서 벗어나야 한다.\n[교육 방향] 전공과 관계없이 AI의 원리·활용·한계를 배우는 AI 리터러시 교육을 강화하고, 실제 문제를 AI와 함께 해결하는 프로젝트 중심 수업과 융합 교육, 과정 중심 평가, AI 윤리 교육이 필요하다.\n[역량] AI의 답을 검증하는 비판적 사고력, 무엇을 물을지 아는 문제 정의 능력, AI가 대신하기 어려운 창의성, 협업·소통 능력을 갖춰야 한다.\n[자세] AI를 주도적으로 활용하는 도구로 삼되 의존하지 않고, 결과물에 대한 책임감과 윤리 의식을 지니며, 평생 배우는 태도를 가져야 한다.',k:[['리터러시'],['프로젝트','문제 해결'],['융합'],['과정','평가'],['비판적'],['창의'],['협업','소통'],['윤리','책임'],['평생','계속 배우']]},
+ {topic:'대학교육',q:'AI 시대에 대학생이 갖추어야 할 역량 3가지를 쓰고, 각각 왜 필요한지 설명하시오.',m:'① 비판적 사고력: AI의 답에는 환각이 있을 수 있어 사실을 검증하고 판단해야 한다.\n② 문제 정의·질문 능력: AI 결과의 질은 질문(프롬프트)에 달려 있다.\n③ 창의성·협업 능력: 반복 작업은 AI가 대신하므로 새로운 아이디어와 사람 사이의 소통·협력이 경쟁력이 된다.',k:[['비판적','검증'],['질문','문제 정의','프롬프트'],['창의'],['협업','소통'],['윤리']]}
+];
+const AESS=[
+ {topic:'환각',q:'[상황] 한 학생이 AI가 작성한 리포트를 제출했는데, 참고문헌 중 2개가 실제로 존재하지 않는 논문이었다.\n이 현상의 이름과 원인을 설명하고, 학생이 했어야 할 행동을 2가지 쓰시오.',m:'현상: AI 환각. 원인: 언어 모델은 사실을 확인하지 않고 "논문 제목처럼 보이는" 확률 높은 단어 조합을 만들어 내며, 내부에 사실 검증 장치가 없다.\n해야 할 행동: ① 참고문헌을 학술 검색(구글 스칼라, RISS 등)에서 직접 찾아 실제로 있는지 확인한다. ② 출처 기반 도구(Perplexity, NotebookLM)를 쓰거나, 실제 논문을 먼저 찾아 올린 뒤 그 내용을 바탕으로 작성한다.',k:[['환각'],['확률','그럴듯','예측'],['검증','확인','검색','스칼라'],['출처','notebooklm','perplexity']]},
+ {topic:'로컬AI',q:'[상황] 한 병원이 환자 진료 기록으로 의료 상담 AI를 만들려 한다.\n클라우드 AI 대신 로컬 AI가 유리한 이유와, 일반 모델을 의료 분야에 맞추는 작업의 이름, 필요한 하드웨어를 쓰시오.',m:'환자 진료 기록은 민감한 개인정보이므로 외부 클라우드로 보내지 않고 병원 내부에서 처리하면 유출 위험이 줄고 보안 규정을 지키기 쉽다. 필요한 작업은 파인튜닝(기존 모델을 의료 데이터로 추가 학습)이며, 대량의 행렬 연산을 병렬 처리할 고성능 GPU(넉넉한 VRAM)가 필요하다.',k:[['개인정보','유출','보안'],['파인튜닝'],['gpu']]},
+ {topic:'에이전트',q:'[상황] 에이전트 AI에게 "다음 주 화요일 부산 출장을 준비해 줘"라고 요청했다.\n에이전트가 수행할 단계를 계획 → 도구 사용 → 결과 확인의 흐름으로 4단계 이상 쓰시오.',m:'① (계획) 목표를 "일정 확인 → 교통편 → 숙소 → 일정표 작성"으로 나눈다.\n② (도구) 캘린더에서 화요일 일정과 미팅 장소를 확인한다.\n③ (도구) 웹 검색으로 KTX·항공편 시간과 가격을 비교한다.\n④ (도구) 미팅 장소 근처 숙소를 검색해 후보를 고른다.\n⑤ (확인·수정) 이동 시간과 미팅이 겹치지 않는지 검토하고, 문제가 있으면 다른 교통편으로 바꾼다.\n⑥ (완료) 최종 일정표를 만들어 사용자에게 확인을 요청한다.',k:[['계획','나누'],['캘린더','일정'],['검색','교통','숙소'],['확인','검토','수정'],['일정표','문서']]},
+ {topic:'프롬프트',q:'[실습] 다음 상황에 맞는 프롬프트를 역할·맥락·지시·출력 형식이 모두 드러나게 쓰시오.\n"다음 주 동아리 신입생 환영회에서 쓸 5분 분량 인사말이 필요하다."',m:'"너는 대학 동아리 회장이야(역할). 다음 주 신입생 환영회에서 신입생 20명 앞에서 인사말을 해야 하고, 분위기는 편하고 유쾌하게 하고 싶어(맥락). 동아리 소개, 신입생 환영, 앞으로의 활동 기대를 담은 인사말을 써 줘(지시). 소리 내어 읽었을 때 5분 정도 분량으로, 존댓말을 쓰고 도입-본론-마무리 세 문단으로 나눠 줘(형식)."',k:[['너는','역할','회장'],['신입생','환영회','대상'],['인사말','써'],['5분','분량','문단','존댓말']]},
+ {topic:'도구',q:'[상황] 신제품 홍보 프로젝트를 AI 도구 4개 이상으로 진행하려 한다.\n단계별로 쓸 도구와 이유를 제시하시오.',m:'① 조사: Perplexity — 경쟁 제품 동향을 출처와 함께 조사.\n② 자료 정리: NotebookLM — 내부 보고서를 올려 핵심 요약·질의응답.\n③ 시각화: Napkin — 제품 특징 설명을 도식으로.\n④ 발표: Gamma — 보고용 슬라이드 자동 생성.\n⑤ 영상: Fliki.ai(내레이션 영상) 또는 Google Flow·Veo(장면 생성).\n⑥ 해외: Perso.ai — 영상을 다국어로 더빙.',k:[['perplexity','조사'],['notebooklm','요약'],['napkin','도식','시각'],['gamma','발표','슬라이드'],['fliki','flow','veo','영상'],['perso','더빙']]}
+];
+
+/* ---------- 생성기 ---------- */
+const G=[];
+const add=(topic,kind,applied,w,fn)=>G.push({topic,kind,applied,w,fn});
+function mc(o){const wr=[...new Set(o.wrong.filter(x=>x!==o.correct))];const ch=shuf([o.correct,...take(wr,3)]);return {topic:o.topic,type:'mc',q:o.q,html:o.html||'',choices:ch,answer:ch.indexOf(o.correct),explain:o.explain,sig:o.sig||(o.q+'|'+o.correct)}}
+function short(o){return {topic:o.topic,type:'short',q:o.q,html:o.html||'',accept:o.accept,answerText:o.answerText,explain:o.explain,sig:o.sig||o.q}}
+
+const toolsNoX=TOOLS.filter(t=>t.n!=='GPT for Excel');
+add('도구','객관식',false,3,()=>{const t=pick(toolsNoX);return mc({topic:'도구',q:`다음 설명에 해당하는 AI 도구는?\n“${t.d}”`,correct:t.n,wrong:TOOLS.filter(x=>x!==t&&!clash(t,x)).map(x=>x.n),explain:`${t.n}: ${t.d}.\n키워드 → ${t.k}`})});
+add('도구','객관식',false,3,()=>{const t=pick(toolsNoX);return mc({topic:'도구',q:`다음 중 “${t.k}”에 가장 특화된 AI 도구는?`,correct:t.n,wrong:TOOLS.filter(x=>x!==t&&!clash(t,x)).map(x=>x.n),explain:`${t.n}: ${t.d}.`})});
+add('도구','객관식',false,2,()=>{const t=pick(toolsNoX);return mc({topic:'도구',q:`${t.n}의 주요 기능으로 가장 알맞은 것은?`,correct:t.d,wrong:TOOLS.filter(x=>x!==t&&!clash(t,x)).map(x=>x.d),explain:`${t.n} → ${t.k}`})});
+add('도구','객관식',false,2,()=>{const s=take(TOOLS,4);const bad=s[3];const other=pick(TOOLS.filter(x=>x!==bad&&!clash(x,bad)));const wrongPair=`${bad.n} – ${other.k}`;const ok=s.slice(0,3).map(x=>`${x.n} – ${x.k}`);return mc({topic:'도구',q:'도구와 기능의 연결이 잘못된 것은?',correct:wrongPair,wrong:ok,explain:`${bad.n}의 실제 기능은 “${bad.k}”이다. “${other.k}”는 ${other.n}의 기능이다.`,sig:'pair|'+bad.n})});
+add('도구','단답형',false,2,()=>{const t=pick(toolsNoX);return short({topic:'도구',q:`다음 설명에 해당하는 AI 도구의 이름을 쓰시오.\n“${t.d}”`,accept:t.a,answerText:t.n,explain:`${t.n} → ${t.k}`})});
+add('GPT for Excel','단답형',false,2,()=>short({topic:'GPT for Excel',q:pick(['엑셀 환경에서 자연어 명령으로 수식, 표, 함수 등을 생성할 수 있게 해주는 AI는?','엑셀에 설치해 셀 단위로 번역·분류·요약을 하고, 말로 수식을 만들게 해 주는 AI 추가 기능의 이름은?']),accept:TOOLS[10].a,answerText:'GPT for Excel',explain:'GPT for Excel: 엑셀 + 자연어 → 수식·함수·표 생성, 대량 셀 처리.'}));
+add('GPT for Excel','객관식',false,2,()=>{const x=pick(XL);return mc({topic:'GPT for Excel',q:`GPT for Excel에 “${x[0]}를 구해 줘”라고 요청했다. 만들어질 수식으로 알맞은 것은?`,correct:x[1],wrong:XL.filter(y=>y!==x).map(y=>y[1]),explain:`${x[0]} → ${x[1]}`})});
+add('GPT for Excel','객관식',false,1,()=>mc({topic:'GPT for Excel',q:'다음 설명에 해당하는 AI 도구는?\n“엑셀 안에서 자연어 명령으로 수식·함수·표를 만들고 셀 단위로 번역·분류·요약한다”',correct:'GPT for Excel',wrong:['NotebookLM','Napkin','Gamma','Fliki.ai','Perso.ai'],explain:'엑셀 + 자연어 → GPT for Excel.'}));
+
+const ttop=[...new Set(TERMS.map(t=>t.topic))];
+for(const tp of ttop){
+ const L=TERMS.filter(t=>t.topic===tp);
+ const fill=t=>{const same=L.filter(x=>x!==t);return same.length>=3?same:same.concat(TERMS.filter(x=>x.topic!==tp))};
+ add(tp,'객관식',false,2,()=>{const t=pick(L);return mc({topic:tp,q:`다음 설명에 해당하는 용어는?\n“${t.d}”`,correct:t.t,wrong:fill(t).map(x=>x.t),explain:`${t.t}: ${t.d}`})});
+ add(tp,'객관식',false,1,()=>{const t=pick(L);return mc({topic:tp,q:`${t.t}에 대한 설명으로 가장 알맞은 것은?`,correct:t.d,wrong:fill(t).map(x=>x.d),explain:`${t.t}: ${t.d}`})});
+ add(tp,'단답형',false,2,()=>{const t=pick(L);return short({topic:tp,q:`다음 설명에 해당하는 용어를 쓰시오.\n“${t.d}”`,accept:t.a,answerText:t.t,explain:`${t.t}: ${t.d}`})});
+}
+for(const n of NOTS)add(n.topic,'객관식',false,2,()=>{const f=pick(n.f);return mc({topic:n.topic,q:n.q,correct:f,wrong:n.t,explain:`정답: ${f}\n${n.why}`,sig:n.q+f})});
+add('프롬프트','객관식',false,3,()=>{const p=pick(PF);return mc({topic:'프롬프트',q:`다음 프롬프트 문장에 쓰인 작성 요령은?\n${p[0]}`,correct:p[1],wrong:PELEM,explain:`${p[0]} → ${p[1]}`})});
+add('프롬프트','객관식',false,1,()=>mc({topic:'프롬프트',q:'좋은 프롬프트의 3가지 핵심 요소로 가장 알맞게 짝지은 것은?',correct:'명확한 지시 · 맥락 · 출력 형식',wrong:['짧은 길이 · 모호한 표현 · 반말','긴 인사말 · 감탄사 · 이모티콘','모델 이름 · 접속 시간 · 질문 횟수','외국어 · 전문 용어 · 줄임말'],explain:'명확한 지시(Task) + 맥락(Context, 역할 포함) + 출력 형식(Format).'}));
+add('ANI·AGI·ASI','객관식',false,3,()=>{const c=pick(CLS);return mc({topic:'ANI·AGI·ASI',q:`“${c[0]}”은(는) 어느 단계의 AI에 해당하는가?`,correct:c[1],wrong:['ANI','AGI','ASI','특이점'],explain:'특정 분야 = ANI / 인간 수준·범용 = AGI / 인간 초월 = ASI'})});
+add('ANI·AGI·ASI','객관식',false,1,()=>mc({topic:'ANI·AGI·ASI',q:'AI 발전 단계를 순서대로 바르게 나열한 것은?',correct:'ANI → AGI → ASI',wrong:['AGI → ANI → ASI','ASI → AGI → ANI','ANI → ASI → AGI','AGI → ASI → ANI'],explain:'약한(특정 분야) → 범용(인간 수준) → 초인공지능(인간 초월).'}));
+add('사무활용','객관식',false,1,()=>mc({topic:'사무활용',q:'다음 중 AI를 사무업무에 활용했을 때의 효과로 가장 알맞은 것은?',correct:pick(['반복 업무 자동화','자료 요약 및 보고서 생산성 향상','데이터 기반 의사결정 지원']),wrong:['사무실 출근 시간을 법적으로 단축시킨다','AI가 내린 결론의 법적 책임이 AI 회사로 자동 이전된다','모든 직원의 급여가 자동으로 인상된다','회사의 세금이 자동으로 면제된다'],explain:'AI 사무 활용의 대표 효과: 반복 업무 자동화, 요약·보고서 생산성, 데이터 기반 의사결정 지원.'}));
+
+for(const e of ESS)add(e.topic,'서술형',false,1.5,()=>({topic:e.topic,type:'essay',q:e.q,model:e.m,keywords:e.k,sig:e.q}));
+for(const e of AESS)add(e.topic,'서술형',true,1,()=>({topic:e.topic,type:'essay',q:e.q,model:e.m,keywords:e.k,sig:e.q}));
+add('도구','객관식',true,3,()=>{const s=pick(SCEN);const t=TOOLS.find(x=>x.n===s[1]);return mc({topic:'도구',q:`[상황] ${s[0]}.\n이 상황에 가장 알맞은 AI 도구는?`,correct:s[1],wrong:TOOLS.filter(x=>x!==t&&!clash(t,x)).map(x=>x.n),explain:`${t.n}: ${t.d}.`})});
+for(const a of APMC)add(a.topic,'객관식',true,1,()=>mc({topic:a.topic,q:a.q,correct:a.c,wrong:a.w,explain:a.e}));
+
+/* ---------- 신경망 ---------- */
+const r1=x=>(x/10).toFixed(1);
+function net(fixed){if(fixed)return {W:[[9,3,4],[2,8,2],[1,5,6]],I:[9,1,8]};const W=[0,1,2].map(()=>[0,1,2].map(()=>1+rnd(9)));const I=[0,1,2].map(()=>1+rnd(9));return {W,I}}
+const Xof=(W,I,b)=>W[b].reduce((s,w,a)=>s+w*I[a],0)/100;
+const XTof=(W,I,b)=>[0,1,2].reduce((s,a)=>s+W[a][b]*I[a],0)/100;
+function netHtml(W,I,inName='입력',outName='은닉'){
+ const ys=[34,96,158];
+ let s='<svg viewBox="0 0 300 196" role="img" aria-label="3-3 신경망 그림">';
+ for(const y1 of ys)for(const y2 of ys)s+=`<line x1="64" y1="${y1}" x2="236" y2="${y2}" stroke="var(--mut)" stroke-opacity=".45" stroke-width="1.4"/>`;
+ ys.forEach((y,i)=>{s+=`<circle cx="64" cy="${y}" r="17" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><text x="64" y="${y+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${i+1}</text><text x="38" y="${y+5}" text-anchor="end" font-size="14" font-weight="700" fill="var(--red)">${I?I[i]:''}</text>`;s+=`<circle cx="236" cy="${y}" r="17" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><text x="236" y="${y+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${i+1}</text>`});
+ s+=`<text x="64" y="192" text-anchor="middle" font-size="12.5" fill="var(--mut)">${inName}층</text><text x="236" y="192" text-anchor="middle" font-size="12.5" fill="var(--mut)">${outName}층</text></svg>`;
+ const wl=[0,1,2].map(a=>`<div><b>${inName} ${a+1}에서</b>${[0,1,2].map(b=>`W${a+1},${b+1}=${r1(W[b][a])}`).join('<br>')}</div>`).join('');
+ return `<div class="net">${s}<div><div class="wl">${wl}</div><p class="small" style="margin-top:6px">W<sub>a,b</sub> = ${inName} a → ${outName} b 연결의 가중치</p></div></div>`;
+}
+const matHtml=(rows,hole)=>`<span class="mat" style="grid-template-columns:repeat(${rows[0].length},auto)">${rows.flat().map((v,i)=>i===hole?'<span class="q">?</span>':`<span>${v}</span>`).join('')}</span>`;
+const vec=v=>matHtml(v.map(x=>[x]));
+const Wrows=W=>W.map(r=>r.map(r1));
+function nnSteps(W,I,b){return W[b].map((w,a)=>`${r1(w)}×${r1(I[a])}`).join(' + ')}
+
+add('신경망','계산',false,3,()=>{const f=Math.random()<.25;const {W,I}=net(f);const b=rnd(3);const X=Xof(W,I,b);let wr=[XTof(W,I,b),sig(X),X+0.1,X-0.1,Xof(W,I,(b+1)%3)].map(v=>v.toFixed(2));
+ return mc({topic:'신경망',q:`그림의 신경망에서 입력이 (${I.map(r1).join(', ')})일 때, 은닉 노드 ${b+1}로 들어가는 가중합 X${b+1}은?`,html:netHtml(W,I.map(r1)),correct:X.toFixed(2),wrong:wr,explain:`가중치 행렬의 ${b+1}행 = 은닉 노드 ${b+1}로 들어오는 가중치 (W1,${b+1}, W2,${b+1}, W3,${b+1}) = (${W[b].map(r1).join(', ')})\nX${b+1} = ${nnSteps(W,I,b)} = ${X.toFixed(2)}`,sig:'x|'+W.flat().join()+I.join()+b})});
+add('신경망','계산',false,2,()=>{const {W,I}=net(Math.random()<.2);const X=[0,1,2].map(b=>Xof(W,I,b));const XT=[0,1,2].map(b=>XTof(W,I,b));const v=a=>'('+a.map(x=>x.toFixed(2)).join(', ')+')';
+ return mc({topic:'신경망',q:`그림의 신경망에서 입력이 (${I.map(r1).join(', ')})일 때, 은닉층 입력 벡터 X = W·I 는?`,html:netHtml(W,I.map(r1)),correct:v(X),wrong:[v(XT),v(X.map(sig)),v(X.map(x=>x+0.1)),v([X[1],X[0],X[2]])],explain:`W =\n${W.map(r=>'['+r.map(r1).join('  ')+']').join('\n')}\nX1 = ${nnSteps(W,I,0)} = ${X[0].toFixed(2)}\nX2 = ${nnSteps(W,I,1)} = ${X[1].toFixed(2)}\nX3 = ${nnSteps(W,I,2)} = ${X[2].toFixed(2)}`,sig:'v|'+W.flat().join()+I.join()})});
+add('신경망','계산',false,3,()=>{const {W,I}=net(Math.random()<.25);const b=rnd(3);const X=Xof(W,I,b);const O=sig(X);
+ return {topic:'신경망',type:'num',q:`그림의 신경망에서 입력이 (${I.map(r1).join(', ')})일 때, 시그모이드를 적용한 은닉 노드 ${b+1}의 출력 O${b+1}을 소수 셋째 자리까지 구하시오.`,html:netHtml(W,I.map(r1))+'<p class="small">시그모이드: y = 1 / (1 + e<sup>−x</sup>)</p>',value:+O.toFixed(3),tol:0.0025,hint:`X${b+1} = ${X.toFixed(2)},  e^−${X.toFixed(2)} = ${Math.exp(-X).toFixed(4)}`,explain:`X${b+1} = ${nnSteps(W,I,b)} = ${X.toFixed(2)}\nO${b+1} = 1 / (1 + e^−${X.toFixed(2)}) = 1 / (1 + ${Math.exp(-X).toFixed(4)}) = ${O.toFixed(3)}`,answerText:O.toFixed(3),sig:'o|'+W.flat().join()+I.join()+b}});
+add('신경망','계산',false,2,()=>{let a=rnd(3),b=rnd(3);if(a===b)b=(b+1)%3;const all=[];for(let r=1;r<=3;r++)for(let c=1;c<=3;c++)all.push(`${r}행 ${c}열`);
+ return mc({topic:'신경망',q:`입력층 → 은닉층 가중치 행렬 W(행 = 은닉 노드, 열 = 입력 노드)에서, W${a+1},${b+1}(입력 ${a+1} → 은닉 ${b+1})이 들어가는 위치는?`,correct:`${b+1}행 ${a+1}열`,wrong:[`${a+1}행 ${b+1}열`,...all],explain:`k번째 행 = 은닉 노드 k로 들어오는 가중치. W${a+1},${b+1}은 은닉 ${b+1}로 들어오므로 ${b+1}행, 입력 ${a+1}에서 오므로 ${a+1}열.`})});
+add('신경망','계산',false,2,()=>{const {W}=net(Math.random()<.3);const a=rnd(3),b=rnd(3);
+ return {topic:'신경망',type:'num',q:`그림의 가중치로 행렬 W를 만들 때, ? 자리에 들어갈 값을 쓰시오.`,html:netHtml(W,null)+`<div class="eq">W = ${matHtml(Wrows(W),b*3+a)}</div>`,value:W[b][a]/10,tol:0.001,explain:`? 는 ${b+1}행 ${a+1}열 = 입력 ${a+1} → 은닉 ${b+1} = W${a+1},${b+1} = ${r1(W[b][a])}`,answerText:r1(W[b][a]),sig:'h|'+W.flat().join()+a+b}});
+add('신경망','계산',false,1.5,()=>{const xs=[0,1,-1,2,-2,0.5,3,-0.5];const x=pick(xs);const val=v=>sig(v).toFixed(3);
+ return mc({topic:'신경망',q:`시그모이드 함수 y = 1/(1+e^−x)에서 x = ${x}일 때 y의 값으로 가장 가까운 것은?`,correct:val(x),wrong:[...xs.filter(v=>v!==x).map(val),(1-sig(x)).toFixed(3)],explain:`y = 1/(1+e^${-x}) = 1/(1+${Math.exp(-x).toFixed(4)}) = ${val(x)}\n(x=0 → 0.5, 클수록 1, 작을수록 0에 가까움)`})});
+/* 신경망 응용 */
+add('신경망','계산',true,2,()=>{const {W,I}=net(Math.random()<.4);const O=[0,1,2].map(b=>+sig(Xof(W,I,b)).toFixed(3));const W2=[0,1,2].map(()=>[0,1,2].map(()=>1+rnd(9)));const k=rnd(3);const X2=W2[k].reduce((s,w,j)=>s+w/10*O[j],0);
+ return {topic:'신경망',type:'num',q:`은닉층 출력이 (${O.map(v=>v.toFixed(3)).join(', ')})이고, 은닉층 → 출력층 가중치 행렬이 아래와 같다. 출력 노드 ${k+1}로 들어가는 가중합 X${k+1}을 소수 셋째 자리까지 구하시오.`,html:`<div class="eq">W<sub>은닉→출력</sub> = ${matHtml(Wrows(W2))} &nbsp; O<sub>은닉</sub> = ${vec(O.map(v=>v.toFixed(3)))}</div>`,value:+X2.toFixed(3),tol:0.004,explain:`${k+1}행 × 은닉 출력: ${W2[k].map((w,j)=>`${r1(w)}×${O[j].toFixed(3)}`).join(' + ')} = ${X2.toFixed(3)}\n(이어서 시그모이드를 적용하면 ${sig(X2).toFixed(3)}. 층이 늘어도 "행렬 × 이전 층 출력 → 시그모이드"의 반복 = 순전파)`,answerText:X2.toFixed(3),sig:'o2|'+W2.flat().join()+k}});
+add('신경망','계산',true,2,()=>{let W,I,a,best;for(let t=0;t<30;t++){({W,I}=net(false));a=rnd(3);const col=[0,1,2].map(b=>W[b][a]);const m=Math.max(...col);if(col.filter(v=>v===m).length===1){best=col.indexOf(m);break}}if(best===undefined){({W,I}=net(true));a=2;best=2}
+ const I2=I.slice();I2[a]=0;
+ return mc({topic:'신경망',q:`그림의 신경망에서 입력 ${a+1}의 값이 ${r1(I[a])}에서 0으로 바뀌었다. 가중합 X가 가장 크게 줄어드는 은닉 노드는?`,html:netHtml(W,I.map(r1)),correct:`은닉 노드 ${best+1}`,wrong:['은닉 노드 1','은닉 노드 2','은닉 노드 3','세 노드 모두 똑같이 줄어든다'],explain:`줄어드는 양 = ${r1(I[a])} × (입력 ${a+1}에서 나가는 가중치).\n${[0,1,2].map(b=>`은닉 ${b+1}: ${r1(I[a])}×${r1(W[b][a])} = ${(I[a]*W[b][a]/100).toFixed(2)}`).join('\n')}\n→ 가중치 W${a+1},${best+1}이 가장 큰 은닉 노드 ${best+1}이 가장 많이 줄어든다.`,sig:'ch|'+W.flat().join()+a})});
+add('신경망','계산',true,1.5,()=>{let a=rnd(3),b=rnd(3);if(a===b)b=(b+1)%3;
+ return mc({topic:'신경망',q:`입력층 → 은닉층 신경망에서 가중치 W${a+1},${b+1}만 0으로 바꾸었다. 가중합 값이 바뀌는 은닉 노드는?`,correct:`은닉 노드 ${b+1}만`,wrong:[`은닉 노드 ${a+1}만`,'은닉 노드 1, 2, 3 모두',`은닉 노드 ${3-a-b+1}만`,'어느 노드도 바뀌지 않는다'],explain:`W${a+1},${b+1}은 입력 ${a+1} → 은닉 ${b+1} 연결이라 행렬의 ${b+1}행에만 있다. 따라서 은닉 노드 ${b+1}의 계산에만 영향을 준다.`})});
+
+/* 원본 예상문제 그대로 */
+const ORIG=[
+ ()=>mc({topic:'도구',q:'다음 중 생성형 프레젠테이션 제작에 가장 특화된 AI 도구는 무엇인가?',correct:'Gamma',wrong:['Fliki.ai','Skywork.ai','Perplexity'],explain:'Gamma = 주제만 입력하면 슬라이드를 디자인까지 자동 생성. (원본 예상문제)'}),
+ ()=>short({topic:'도구',q:'텍스트 기반의 정보 검색 및 요약에 강한 AI 도구로, “검색형 AI”로 유명한 서비스는 무엇인가?',accept:TOOLS[4].a,answerText:'Perplexity',explain:'Perplexity: 실시간 웹 검색 + 요약 + 출처 표시. (원본 예상문제)'}),
+ ()=>mc({topic:'사무활용',q:'다음 중 AI를 사무업무에 활용했을 때 기대할 수 있는 효과가 아닌 것은?',correct:'사무실 출근 시간을 법적으로 단축시킨다',wrong:['반복 업무 자동화','자료 요약 및 보고서 생산성 향상','데이터 기반 의사결정 지원'],explain:'근무 시간은 법으로 정하는 것이며 AI 도입의 직접 효과가 아니다. (원본 예상문제)'}),
+ ()=>short({topic:'프롬프트',q:'AI 프롬프트 작성 요령 중, 원하는 출력 형식을 구체적으로 지정하는 것을 무엇이라 하는가?\n(예: 표로 정리해줘, 5개의 bullet point로 작성해줘 등)',accept:TERMS[4].a,answerText:'출력 형식 지정',explain:'출력 형식 지정(Format). 수업에서 쓴 다른 용어가 있다면 그 용어로 답하세요. (원본 예상문제)'}),
+ ()=>mc({topic:'도구',q:'음성·영상 콘텐츠 자동 제작 기능을 제공하는 AI는?',correct:'Fliki.ai',wrong:['GPT for Excel','NotebookLM','Napkin'],explain:'Fliki.ai: 텍스트 → AI 음성 + 영상. (원본 예상문제)'}),
+ ()=>mc({topic:'도구',q:'NotebookLM의 주요 기능으로 알맞은 것은?',correct:'개인 자료 기반 문서 요약 및 질의응답',wrong:['음성 변조','3D 모델 생성','프로그램 소스코드 자동 리팩토링'],explain:'NotebookLM: 올린 자료를 근거로 요약·질의응답, 오디오 오버뷰. (원본 예상문제)'}),
+ ()=>short({topic:'로컬AI',q:'AI 모델을 자신의 PC에 직접 설치하여 운영하는 것을 로컬 AI라고 한다. 로컬 AI를 운영하는 과정에서 기존 AI 모델을 특정 목적이나 분야에 맞게 추가 학습시키며, GPU 등의 하드웨어 연산 성능에 크게 의존하는 작업을 무엇이라고 하는가?',accept:TERMS.find(t=>t.t.startsWith('파인')).a,answerText:'파인튜닝 (Fine-tuning)',explain:'파인튜닝: 기존 모델을 특정 분야 데이터로 추가 학습. (원본 예상문제)'})
+];
+const ORIGT=['도구','도구','사무활용','프롬프트','도구','도구','로컬AI'];
+ORIG.forEach((f,i)=>add(ORIGT[i],i===1||i===3||i===6?'단답형':'객관식',false,1.5,()=>{const q=f();q.orig=true;return q}));
+
+/* ---------- 상태 ---------- */
+const KEY='aimm-bank-v1';
+let S;try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||typeof S!=='object')S={n:0,c:0,streak:0,best:0,topics:{},wrong:[]};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const st={topics:new Set(TOPICS),kinds:new Set(KINDS),mode:'mix',ai:false};
+let cur=null,done=false,qno=0,recent=[],aiQ=[],aiBusy=false,aiNS=null;
+const kindOf=q=>q.ktype||({mc:'객관식',short:'단답형',essay:'서술형',num:'계산'})[q.type];
+const okF=q=>st.topics.has(q.topic)&&st.kinds.has(kindOf(q));
+
+function wpick(arr){const tot=arr.reduce((s,g)=>s+g.w,0);let r=Math.random()*tot;for(const g of arr){r-=g.w;if(r<=0)return g}return arr[arr.length-1]}
+function gen(){
+ if(st.mode==='wrong'){const w=S.wrong.filter(okF);if(!w.length)return null;const q=JSON.parse(JSON.stringify(pick(w)));q.fromWrong=true;if(q.type==='mc'){const right=q.choices[q.answer];q.choices=shuf(q.choices);q.answer=q.choices.indexOf(right)}return q}
+ const applied=st.mode==='app'?true:Math.random()<0.1;
+ if(st.ai&&aiQ.length&&st.mode==='mix'&&Math.random()<0.5){const i=aiQ.findIndex(q=>okF(q)&&(q.applied===applied||Math.random()<.3));if(i>=0){const q=aiQ.splice(i,1)[0];if(aiQ.length<3)fetchAI();return q}}
+ let pool=G.filter(g=>st.topics.has(g.topic)&&st.kinds.has(g.kind)&&g.applied===applied);
+ if(!pool.length&&st.mode!=='app')pool=G.filter(g=>st.topics.has(g.topic)&&st.kinds.has(g.kind));
+ if(!pool.length)return null;
+ const tps=[...new Set(pool.map(g=>g.topic))];
+ for(let t=0;t<14;t++){const tp=pick(tps);const g=wpick(pool.filter(x=>x.topic===tp));const q=g.fn();q.ktype=g.kind;q.applied=g.applied;q.src='local';if(!recent.includes(q.sig)||t===13){recent.push(q.sig);if(recent.length>30)recent.shift();return q}}
+}
+
+function render(q){
+ cur=q;done=false;
+ $('#stamp').className='stamp';$('#stamp').innerHTML='';
+ $('#result').hidden=true;$('#result').innerHTML='';
+ $('#next').disabled=true;$('#skip').disabled=false;
+ if(!q){$('#meta').innerHTML='';$('#qtext').textContent='';$('#extra').innerHTML='';
+  $('#area').innerHTML=`<div class="empty">${st.mode==='wrong'?'오답노트가 비어 있어요. 틀린 문제가 생기면 여기서 다시 풀 수 있어요.':'고른 주제·유형 조합에 맞는 문제가 없어요. 주제나 유형을 더 골라 주세요.'}</div>`;$('#skip').disabled=true;return}
+ qno++;
+ $('#meta').innerHTML=`<span class="no">${qno}</span><span class="tag">${esc(q.topic)}</span><span class="tag">${esc(kindOf(q))}</span>${q.applied?'<span class="tag app">응용</span>':''}${q.orig?'<span class="tag app">원본 예상문제</span>':''}${q.src==='ai'?'<span class="tag ai">AI 생성</span>':''}${q.fromWrong?'<span class="tag">오답 복습</span>':''}`;
+ $('#qtext').innerHTML=br(q.q);
+ $('#extra').innerHTML=q.src==='ai'?'':(q.html||'');
+ let h='';
+ if(q.type==='mc')h=`<div class="choices">${q.choices.map((c,i)=>`<button class="ch" type="button" data-i="${i}"><span class="bub">${i+1}</span><span class="t">${esc(c)}</span></button>`).join('')}</div>`;
+ else if(q.type==='short')h=`<form class="row" id="f"><input class="ans" id="inp" autocomplete="off" placeholder="답을 입력하세요" aria-label="답"><button class="btn" type="submit">제출</button></form>`;
+ else if(q.type==='num')h=`<form class="row" id="f"><input class="ans" id="inp" inputmode="decimal" autocomplete="off" placeholder="숫자로 입력 (예: 0.761)" aria-label="답"><button class="btn" type="submit">제출</button>${q.hint?'<button class="btn ghost" type="button" id="hintB">힌트</button>':''}</form><p class="small" id="hint" hidden>${esc(q.hint||'')}</p>`;
+ else h=`<textarea id="inp" aria-label="서술형 답안" placeholder="답안을 써 보세요. 첫 문장에 정의 → 첫째·둘째로 키워드 → 한 줄 결론."></textarea><div class="row"><button class="btn" type="button" id="chk">답안 확인</button></div>`;
+ $('#area').innerHTML=h;
+ if(q.type==='mc')$('#area').querySelectorAll('.ch').forEach(b=>b.addEventListener('click',()=>answerMC(+b.dataset.i)));
+ else if(q.type==='essay')$('#chk').addEventListener('click',checkEssay);
+ else{$('#f').addEventListener('submit',e=>{e.preventDefault();answerText()});const hb=$('#hintB');if(hb)hb.addEventListener('click',()=>{$('#hint').hidden=false});}
+ const inp=$('#inp');if(inp&&matchMedia('(min-width:700px)').matches)inp.focus();
+}
+
+function stampSVG(ok){return ok?'<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" fill="none" stroke="var(--red)" stroke-width="7" stroke-linecap="round" stroke-dasharray="230 30"/></svg>':'<svg viewBox="0 0 100 100"><path d="M18 84 L84 14" stroke="var(--red)" stroke-width="8" stroke-linecap="round"/></svg>'}
+function record(ok,score){
+ const q=cur;S.n++;if(ok){S.c++;S.streak++;S.best=Math.max(S.best,S.streak)}else S.streak=0;
+ const t=S.topics[q.topic]||(S.topics[q.topic]={n:0,c:0});t.n++;if(ok)t.c++;
+ const key=q.sig||q.q;const idx=S.wrong.findIndex(w=>(w.sig||w.q)===key);
+ if(!ok&&idx<0){const c=JSON.parse(JSON.stringify(q));delete c.fromWrong;S.wrong.unshift(c);if(S.wrong.length>150)S.wrong.pop()}
+ if(ok&&idx>=0&&q.fromWrong)S.wrong.splice(idx,1);
+ save();stats();
+ done=true;$('#next').disabled=false;$('#skip').disabled=true;
+ const s=$('#stamp');s.innerHTML=stampSVG(ok);requestAnimationFrame(()=>s.classList.add('show'));
+ $('#next').focus({preventScroll:true});
+}
+function showResult(ok,head,body){const r=$('#result');r.hidden=false;r.innerHTML=`<p class="pen">${esc(head)}</p>${body}`}
+function expBox(q){return q.explain?`<div class="exp">${br(q.explain)}</div>`:''}
+
+function answerMC(i){if(done||!cur)return;const q=cur;const ok=i===q.answer;
+ $('#area').querySelectorAll('.ch').forEach((b,j)=>{b.disabled=true;if(j===i)b.classList.add('on');if(j===q.answer)b.classList.add('right');if(j===i&&!ok)b.classList.add('wrong')});
+ showResult(ok,ok?pick(['정답! 잘했어요','맞았어요','정답이에요']):`아쉬워요. 정답은 ${NUMS[q.answer]}`,expBox(q));record(ok)}
+function answerText(){if(done||!cur)return;const q=cur;const v=$('#inp').value.trim();if(!v)return;let ok;
+ if(q.type==='num'){const n=parseFloat(v.replace(',','.'));ok=Number.isFinite(n)&&Math.abs(n-q.value)<=q.tol+1e-9}
+ else{const nv=norm(v);ok=(q.accept||[]).some(a=>{const na=norm(a);return na&&(nv===na||(na.length>=2&&nv.includes(na)))})}
+ $('#inp').disabled=true;$('#f').querySelector('button[type=submit]').disabled=true;
+ showResult(ok,ok?'정답!':`아쉬워요. 정답: ${q.answerText||(q.accept||[])[0]||''}`,(ok&&q.answerText?`<p class="small">모범 표기: ${esc(q.answerText)}</p>`:'')+expBox(q));record(ok)}
+function checkEssay(){if(done||!cur)return;const q=cur;const v=$('#inp').value;const nv=v.toLowerCase();
+ const hits=(q.keywords||[]).map(g=>g.some(k=>nv.includes(String(k).toLowerCase())));
+ const nh=hits.filter(Boolean).length,tot=hits.length;
+ $('#inp').readOnly=true;$('#chk').disabled=true;
+ const kw=tot?`<p class="small">채점 키워드 (${nh}/${tot}개 포함)</p><div class="kw">${q.keywords.map((g,i)=>`<span class="${hits[i]?'hit':''}">${hits[i]?'✓ ':''}${esc(g[0])}</span>`).join('')}</div>`:'';
+ const sug=tot?(nh/tot>=0.7?'키워드 대부분이 들어 있어요.':nh/tot>=0.4?'키워드가 절반쯤 들어 있어요.':'빠진 키워드가 많아요.'):'';
+ showResult(true,'모범답안과 비교해 보세요',`${kw}<div class="model">${esc(q.model||'')}</div><p class="small">${sug} 스스로 채점해 주세요.</p><div class="row"><button class="btn red" type="button" data-g="1">맞았어요</button><button class="btn ghost" type="button" data-g="0">부족해요</button>${aiNS?'<button class="btn blue" type="button" id="aiGrade">AI에게 채점받기</button>':''}</div><div id="aiFb"></div>`);
+ $('#result').querySelectorAll('[data-g]').forEach(b=>b.addEventListener('click',()=>{if(done)return;$('#result').querySelectorAll('[data-g]').forEach(x=>x.disabled=true);record(b.dataset.g==='1')}));
+ const ag=$('#aiGrade');if(ag)ag.addEventListener('click',()=>aiGrade(v));
+}
+
+function stats(){
+ $('#sN').textContent=S.n;$('#sR').textContent=S.n?Math.round(S.c/S.n*100)+'%':'–';$('#sS').textContent=S.streak;$('#wN').textContent=S.wrong.length;
+ $('#bars').innerHTML=TOPICS.map(t=>{const x=S.topics[t];const p=x&&x.n?Math.round(x.c/x.n*100):0;return `<div class="bar"><span>${esc(t)}</span><i><u style="width:${p}%"></u></i><em>${x&&x.n?p+'% · '+x.n:'–'}</em></div>`}).join('');
+}
+
+function chips(id,list,set){const el=$(id);el.innerHTML=list.map(t=>`<button class="chip ${set.has(t)?'on':''}" type="button" data-v="${esc(t)}" aria-pressed="${set.has(t)}">${esc(t)}</button>`).join('');
+ el.querySelectorAll('.chip').forEach(b=>b.addEventListener('click',()=>{const v=b.dataset.v;if(set.has(v)){if(set.size>1)set.delete(v)}else set.add(v);chips(id,list,set);if(!done)render(gen())}))}
+
+const NOTE={mix:'예상문제 유사 문제 90%, 응용 문제 10%로 섞어서 냅니다.',app:'응용 문제(상황 적용, 신경망 응용 계산)만 냅니다.',wrong:'틀린 문제를 다시 풉니다. 맞히면 오답노트에서 빠집니다.'};
+$('#mode').querySelectorAll('button').forEach(b=>b.addEventListener('click',()=>{st.mode=b.dataset.m;$('#mode').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));$('#modeNote').textContent=NOTE[st.mode];render(gen())}));
+$('#next').addEventListener('click',()=>render(gen()));
+$('#skip').addEventListener('click',()=>render(gen()));
+$('#reset').addEventListener('click',()=>{S={n:0,c:0,streak:0,best:0,topics:{},wrong:[]};save();stats();$('#reset').closest('details').open=false});
+document.addEventListener('keydown',e=>{const tag=(e.target.tagName||'').toLowerCase();if(tag==='textarea')return;
+ if(cur&&cur.type==='mc'&&!done&&/^[1-4]$/.test(e.key)&&tag!=='input'){answerMC(+e.key-1);e.preventDefault()}
+ else if(e.key==='Enter'&&done&&tag!=='input'&&tag!=='button'){render(gen());e.preventDefault()}
+ else if(e.key==='Enter'&&done&&tag==='input'){render(gen());e.preventDefault()}});
+
+/* ---------- AI (claude.ai에서 열었을 때) ---------- */
+const KNOW=`[출제 범위 요약]
+- AI 도구: Gamma(생성형 프레젠테이션·문서·웹페이지), Napkin(텍스트→다이어그램·인포그래픽), Google Flow(Veo·Imagen·Gemini를 결합한 구글 AI 영화 제작 도구), Veo(구글 텍스트→영상 모델, 최신 버전은 소리도 생성), Perplexity(검색형 AI, 실시간 웹 검색+출처 표시), Fliki.ai(텍스트→AI 음성·영상), Grok(xAI, X 실시간 정보, 프롬프트로 이미지 생성), Skywork.ai(문서·슬라이드·시트·팟캐스트를 만드는 AI 에이전트), Perso.ai(이스트소프트, AI 더빙·립싱크), NotebookLM(구글, 업로드한 자료 기반 요약·질의응답·오디오 오버뷰), GPT for Excel(엑셀에서 자연어로 수식·함수·표 생성, 셀 단위 번역·분류·요약).
+- AI 사무 활용 효과: 반복 업무 자동화, 요약·보고서 생산성, 데이터 기반 의사결정 지원.
+- AI 환각: 사실이 아닌 정보를 그럴듯하게 생성. 원인: 확률적 다음 단어 예측, 학습 데이터 오류·편향·부족, 최신 정보 부재, 검증 장치 없음, 모호한 질문. 대책: 교차 검증, RAG, 출처 요구, 사람 검토.
+- 프롬프트: 역할 지정, 맥락 제공, 명확한 지시, 출력 형식 지정, 예시(Few-shot), 제약 조건, 단계적 사고(CoT), 반복 개선. 3요소 = 명확한 지시+맥락+출력 형식.
+- 에이전트 AI: 목표만 주면 스스로 계획→도구 사용→결과 확인·수정→완료. 특징: 자율성, 계획 수립, 도구 사용, 기억, 자기 수정. 챗봇은 답변, 에이전트는 작업 완료.
+- ANI(특정 분야, 현재 AI) → AGI(인간 수준 범용) → ASI(인간 초월). 특이점.
+- 로컬 AI: 내 PC에 모델 설치·실행(Ollama, LM Studio). 장점 보안·오프라인·무료, 단점 GPU 필요. 파인튜닝 = 기존 모델을 특정 분야 데이터로 추가 학습, GPU 의존. 사전학습, RAG, LoRA, 양자화.
+- AI 시대 대학 교육: AI 리터러시, 프로젝트·문제 해결 중심, 융합 교육, 과정 중심 평가, AI 윤리 / 역량: 비판적 사고, 문제 정의, 창의성, 협업·소통 / 자세: 주도적 활용, 책임·윤리, 평생 학습.`;
+const EXAMPLES=`[원본 예상문제 예시]
+- (객관식) 다음 중 생성형 프레젠테이션 제작에 가장 특화된 AI 도구는? ① Fliki.ai ② Gamma ③ Skywork.ai ④ Perplexity
+- (서술형) AI hallucination(환각) 현상이 발생하는 이유를 설명하시오.
+- (단답형) 텍스트 기반 정보 검색·요약에 강한 "검색형 AI"로 유명한 서비스는?
+- (객관식) AI를 사무업무에 활용했을 때 기대할 수 있는 효과가 아닌 것은?
+- (단답형) 원하는 출력 형식을 구체적으로 지정하는 프롬프트 요령은?
+- (객관식) 음성·영상 콘텐츠 자동 제작 기능을 제공하는 AI는?
+- (서술형) AI 에이전트의 핵심 특징 2가지를 서술하시오.
+- (단답형) 엑셀에서 자연어로 수식·표·함수를 생성하게 해 주는 AI는?
+- (객관식) NotebookLM의 주요 기능으로 알맞은 것은?
+- (서술형) 좋은 프롬프트의 3가지 핵심 요소를 적으시오.
+- (서술형) AI 발전에 따른 대학 교육의 방향과 대학생의 역량·자세를 서술하시오.
+- (단답형) 로컬 AI에서 기존 모델을 특정 분야에 맞게 추가 학습시키며 GPU에 크게 의존하는 작업은?`;
+function setAI(t){$('#aiStatus').textContent=t}
+function parseJSON(t){const s=String(t||'');const a=s.indexOf('{'),b=s.lastIndexOf('}');if(a<0||b<a)throw new Error('no json');return JSON.parse(s.slice(a,b+1))}
+async function ask(prompt,tier){if(typeof aiNS.json==='function'){try{return await aiNS.json(prompt,{modelTier:tier})}catch(e){if(e&&e.code)throw e}}const r=await aiNS(prompt,{modelTier:tier});return parseJSON(r&&r.text)}
+function clean(r){if(!r||typeof r!=='object')return null;const type=['mc','short','essay'].includes(r.type)?r.type:null;if(!type||typeof r.q!=='string'||!r.q.trim())return null;
+ const topic=TOPICS.includes(r.topic)?r.topic:'도구';const q={topic,type,q:r.q.slice(0,600),applied:!!r.applied,explain:String(r.explain||'').slice(0,800),src:'ai',sig:'ai|'+r.q.slice(0,80)};
+ if(type==='mc'){if(!Array.isArray(r.choices)||r.choices.length!==4)return null;const ai=Number(r.answer);if(!(ai>=0&&ai<4))return null;const right=String(r.choices[ai]);q.choices=shuf(r.choices.map(String));q.answer=q.choices.indexOf(right)}
+ if(type==='short'){const acc=(Array.isArray(r.accept)?r.accept:[r.answer]).map(String).filter(Boolean);if(!acc.length)return null;q.accept=acc;q.answerText=acc[0]}
+ if(type==='essay'){q.model=String(r.model||'').slice(0,1500);q.keywords=Array.isArray(r.keywords)?r.keywords.filter(Array.isArray).map(g=>g.map(String)).slice(0,10):[];if(!q.model)return null}
+ return q}
+async function fetchAI(n=5){
+ if(!aiNS||aiBusy)return;const topics=[...st.topics].filter(t=>t!=='신경망');if(!topics.length){setAI('신경망 계산 문제는 앱이 직접 만들어요. 다른 주제를 고르면 AI 문제도 섞입니다.');return}
+ aiBusy=true;$('#aiNow').disabled=true;setAI('AI가 새 문제를 만드는 중…');
+ const stems=recent.slice(-12).concat(aiQ.map(q=>q.q)).map(s=>String(s).slice(0,40)).join(' / ');
+ const want=[...st.kinds].filter(k=>k!=='계산').join(', ')||'객관식';
+ const prompt=`너는 대학 교양 과목 「AI 멀티미디어 활용」 기말고사 출제 위원이다. 시험은 아래 예상문제와 유사한 문제 90%, 응용 문제 10%로 나온다.\n\n${KNOW}\n\n${EXAMPLES}\n\n요청: 위 범위에서만 새 연습문제 ${n}개를 한국어로 만들어라.\n- 주제는 [${topics.join(', ')}] 중에서 고르게 섞는다. topic 값은 이 목록의 이름을 그대로 쓴다.\n- 유형은 [${want}] 중에서 고른다(객관식=mc, 단답형=short, 서술형=essay). 서술형은 최대 1개.\n- ${n}개 중 1개만 applied:true인 응용 문제(실제 상황·사례에 개념을 적용)로, 나머지는 예상문제와 형식은 같고 표현·보기를 바꾼 유사 문제로 만든다.\n- 객관식은 보기 정확히 4개, answer는 정답 보기의 인덱스(0~3). 오답 보기는 그럴듯하되 명백히 틀려야 한다.\n- 단답형은 accept에 인정할 표기들(한글·영문·약어)을 넣는다.\n- 서술형은 model(모범답안 3~6문장)과 keywords(채점 키워드 그룹, 각 그룹은 동의어 배열)를 넣는다.\n- 범위 밖 지식, 확인되지 않은 수치·날짜는 쓰지 않는다. 계산 문제는 만들지 않는다.\n- 최근에 낸 문제와 겹치지 않게: ${stems||'(없음)'}\n\nJSON만 출력:\n{"questions":[{"type":"mc","topic":"도구","applied":false,"q":"문제","choices":["보기1","보기2","보기3","보기4"],"answer":0,"accept":[],"explain":"해설 1~3문장","model":"","keywords":[]}]}`;
+ try{const v=await ask(prompt,'default');let added=0;for(const raw of (v&&v.questions)||[]){const q=clean(raw);if(q){aiQ.push(q);added++}}
+  setAI(added?`AI 새 문제 ${aiQ.length}개가 대기 중이에요. 기본 문제 사이에 섞어서 나옵니다.`:'이번에는 쓸 만한 문제를 받지 못했어요. 다시 시도해 주세요.')}
+ catch(e){if(e&&e.code==='not_granted'){aiNS=null;st.ai=false;$('#aiOn').checked=false;$('#aiOn').disabled=true;setAI('AI 사용이 허용되지 않아 기본 문제만 냅니다.')}else if(e&&e.code==='rate_limited')setAI('요청이 많아 잠시 쉬어요. 조금 뒤 "지금 5문제 만들기"를 눌러 주세요.');else setAI('AI 문제를 만들지 못했어요. 잠시 후 다시 시도해 주세요.')}
+ aiBusy=false;$('#aiNow').disabled=!aiNS;
+}
+async function aiGrade(ans){const fb=$('#aiFb');const b=$('#aiGrade');if(!aiNS||!b)return;b.disabled=true;fb.innerHTML='<p class="small">AI가 채점하는 중…</p>';
+ const prompt=`대학 기말고사 서술형 채점자로서 학생 답안을 채점하라.\n문제: ${cur.q}\n모범답안: ${cur.model}\n채점 키워드: ${(cur.keywords||[]).map(g=>g.join('/')).join(', ')}\n학생 답안: """${ans.slice(0,3000)}"""\n\n10점 만점으로 채점하고 JSON만 출력: {"score":0,"good":["잘 쓴 점"],"missing":["빠진 내용"],"feedback":"고쳐 쓸 방향 1~2문장"}`;
+ try{const v=await ask(prompt,'quick');const sc=Math.max(0,Math.min(10,Math.round(Number(v.score)||0)));
+  fb.innerHTML=`<div class="exp" style="margin-top:10px"><b>AI 채점: ${sc} / 10</b>${(v.good||[]).length?'<br>잘한 점: '+v.good.map(esc).join(' · '):''}${(v.missing||[]).length?'<br>빠진 내용: '+v.missing.map(esc).join(' · '):''}${v.feedback?'<br>'+esc(v.feedback):''}</div>`;
+  if(!done){$('#result').querySelectorAll('[data-g]').forEach(x=>x.disabled=true);record(sc>=7)}}
+ catch(e){fb.innerHTML='<p class="small">AI 채점을 받지 못했어요. 직접 채점해 주세요.</p>';b.disabled=false}}
+$('#aiOn').addEventListener('change',e=>{st.ai=e.target.checked&&!!aiNS;if(st.ai&&aiQ.length<3)fetchAI();else if(!st.ai)setAI('꺼져 있어요. 켜면 AI가 새 문제를 계속 만들어 섞어 줍니다.')});
+$('#aiNow').addEventListener('click',()=>{if(!st.ai){st.ai=true;$('#aiOn').checked=true}fetchAI()});
+(async()=>{let ns=null;try{if(window.claude&&typeof window.claude.use==='function')ns=await window.claude.use('sample')}catch(e){}
+ aiNS=ns;if(ns){$('#aiOn').disabled=false;$('#aiNow').disabled=false;setAI('켜면 AI가 시험 범위 안에서 새 문제를 계속 만들어 섞어 줍니다. 서술형은 AI 채점도 받을 수 있어요.')}
+ else{$('#aiOn').disabled=true;setAI('claude.ai에서 열면 AI가 만든 새 문제와 서술형 AI 채점을 쓸 수 있어요. 지금은 앱이 직접 만드는 문제만 나옵니다(이것만으로도 계속 새 문제가 나와요).')}})();
+
+chips('#topics',TOPICS,st.topics);chips('#kinds',KINDS,st.kinds);stats();render(gen());
+}
+</script>
+</body>
+</html>

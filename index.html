@@ -362,13 +362,13 @@ const r1=x=>(x/10).toFixed(1);
 function net(fixed){if(fixed)return {W:[[9,3,4],[2,8,2],[1,5,6]],I:[9,1,8]};const W=[0,1,2].map(()=>[0,1,2].map(()=>1+rnd(9)));const I=[0,1,2].map(()=>1+rnd(9));return {W,I}}
 const Xof=(W,I,b)=>W[b].reduce((s,w,a)=>s+w*I[a],0)/100;
 const XTof=(W,I,b)=>[0,1,2].reduce((s,a)=>s+W[a][b]*I[a],0)/100;
-function netHtml(W,I,inName='입력',outName='은닉'){
+function netHtml(W,I,inName='입력',outName='은닉',hole=null){
  const ys=[34,96,158];
  let s='<svg viewBox="0 0 300 196" role="img" aria-label="3-3 신경망 그림">';
  for(const y1 of ys)for(const y2 of ys)s+=`<line x1="64" y1="${y1}" x2="236" y2="${y2}" stroke="var(--mut)" stroke-opacity=".45" stroke-width="1.4"/>`;
  ys.forEach((y,i)=>{s+=`<circle cx="64" cy="${y}" r="17" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><text x="64" y="${y+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${i+1}</text><text x="38" y="${y+5}" text-anchor="end" font-size="14" font-weight="700" fill="var(--red)">${I?I[i]:''}</text>`;s+=`<circle cx="236" cy="${y}" r="17" fill="var(--paper)" stroke="var(--ink)" stroke-width="1.6"/><text x="236" y="${y+5}" text-anchor="middle" font-size="14" fill="var(--ink)">${i+1}</text>`});
  s+=`<text x="64" y="192" text-anchor="middle" font-size="12.5" fill="var(--mut)">${inName}층</text><text x="236" y="192" text-anchor="middle" font-size="12.5" fill="var(--mut)">${outName}층</text></svg>`;
- const wl=[0,1,2].map(a=>`<div><b>${inName} ${a+1}에서</b>${[0,1,2].map(b=>`W${a+1},${b+1}=${r1(W[b][a])}`).join('<br>')}</div>`).join('');
+ const wl=[0,1,2].map(a=>`<div><b>${inName} ${a+1}에서</b>${[0,1,2].map(b=>hole&&hole.a===a&&hole.b===b?`<span style="color:var(--red);font-weight:900">W${a+1},${b+1}=?</span>`:`W${a+1},${b+1}=${r1(W[b][a])}`).join('<br>')}</div>`).join('');
  return `<div class="net">${s}<div><div class="wl">${wl}</div><p class="small" style="margin-top:6px">W<sub>a,b</sub> = ${inName} a → ${outName} b 연결의 가중치</p></div></div>`;
 }
 const matHtml=(rows,hole)=>`<span class="mat" style="grid-template-columns:repeat(${rows[0].length},auto)">${rows.flat().map((v,i)=>i===hole?'<span class="q">?</span>':`<span>${v}</span>`).join('')}</span>`;
@@ -388,6 +388,13 @@ add('신경망','계산',false,2,()=>{const {W}=net(Math.random()<.3);const a=rn
  return {topic:'신경망',type:'num',q:`그림의 가중치로 행렬 W를 만들 때, ? 자리에 들어갈 값을 쓰시오.`,html:netHtml(W,null)+`<div class="eq">W = ${matHtml(Wrows(W),b*3+a)}</div>`,value:W[b][a]/10,tol:0.001,explain:`? 는 ${b+1}행 ${a+1}열 = 입력 ${a+1} → 은닉 ${b+1} = W${a+1},${b+1} = ${r1(W[b][a])}`,answerText:r1(W[b][a]),sig:'h|'+W.flat().join()+a+b}});
 add('신경망','계산',false,1.5,()=>{const xs=[0,1,-1,2,-2,0.5,3,-0.5];const x=pick(xs);const val=v=>sig(v).toFixed(3);
  return mc({topic:'신경망',q:`시그모이드 함수 y = 1/(1+e^−x)에서 x = ${x}일 때 y의 값으로 가장 가까운 것은?`,correct:val(x),wrong:[...xs.filter(v=>v!==x).map(val),(1-sig(x)).toFixed(3)],explain:`y = 1/(1+e^${-x}) = 1/(1+${Math.exp(-x).toFixed(4)}) = ${val(x)}\n(x=0 → 0.5, 클수록 1, 작을수록 0에 가까움)`})});
+/* 빠진 가중치 거꾸로 구하기 */
+function revW(){const {W,I}=net(Math.random()<.25);const a=rnd(3),b=rnd(3);const X=Xof(W,I,b);const known=[0,1,2].filter(j=>j!==a);const ks=known.reduce((s,j)=>s+W[b][j]*I[j],0)/100;const w=W[b][a]/10;
+ const fmt=j=>j===a?`W${a+1},${b+1}×${r1(I[a])}`:`${r1(W[b][j])}×${r1(I[j])}`;
+ return {topic:'신경망',type:'num',q:`그림의 신경망에서 입력이 (${I.map(r1).join(', ')})이고, 은닉 노드 ${b+1}로 들어가는 가중합이 X${b+1} = ${X.toFixed(2)}이다. 빠진 가중치 W${a+1},${b+1}의 값을 구하시오.`,html:netHtml(W,I.map(r1),'입력','은닉',{a,b})+`<div class="eq">${matHtml(Wrows(W),b*3+a)} ${vec(I.map(r1))} = ${vec([0,1,2].map(k=>k===b?X.toFixed(2):'·'))}</div>`,value:w,tol:0.001,hint:`X${b+1}은 행렬의 ${b+1}행 × 입력. 아는 항부터 더해 보세요.`,
+  explain:`X${b+1} = ${[0,1,2].map(fmt).join(' + ')} = ${X.toFixed(2)}\n아는 항의 합: ${known.map(j=>`${r1(W[b][j])}×${r1(I[j])}`).join(' + ')} = ${ks.toFixed(2)}\n${r1(I[a])} × W${a+1},${b+1} = ${X.toFixed(2)} − ${ks.toFixed(2)} = ${(X-ks).toFixed(2)}\nW${a+1},${b+1} = ${(X-ks).toFixed(2)} ÷ ${r1(I[a])} = ${r1(W[b][a])}`,answerText:r1(W[b][a]),sig:'rw|'+W.flat().join()+I.join()+a+b}}
+add('신경망','계산',false,1.5,revW);
+add('신경망','계산',true,2.5,revW);
 /* 신경망 응용 */
 add('신경망','계산',true,2,()=>{const {W,I}=net(Math.random()<.4);const O=[0,1,2].map(b=>+sig(Xof(W,I,b)).toFixed(3));const W2=[0,1,2].map(()=>[0,1,2].map(()=>1+rnd(9)));const k=rnd(3);const X2=W2[k].reduce((s,w,j)=>s+w/10*O[j],0);
  return {topic:'신경망',type:'num',q:`은닉층 출력이 (${O.map(v=>v.toFixed(3)).join(', ')})이고, 은닉층 → 출력층 가중치 행렬이 아래와 같다. 출력 노드 ${k+1}로 들어가는 가중합 X${k+1}을 소수 셋째 자리까지 구하시오.`,html:`<div class="eq">W<sub>은닉→출력</sub> = ${matHtml(Wrows(W2))} &nbsp; O<sub>은닉</sub> = ${vec(O.map(v=>v.toFixed(3)))}</div>`,value:+X2.toFixed(3),tol:0.004,explain:`${k+1}행 × 은닉 출력: ${W2[k].map((w,j)=>`${r1(w)}×${O[j].toFixed(3)}`).join(' + ')} = ${X2.toFixed(3)}\n(이어서 시그모이드를 적용하면 ${sig(X2).toFixed(3)}. 층이 늘어도 "행렬 × 이전 층 출력 → 시그모이드"의 반복 = 순전파)`,answerText:X2.toFixed(3),sig:'o2|'+W2.flat().join()+k}});
